@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="../commun/v1/charte.css">
-  <link rel="stylesheet" href="style.css?v=1794859643">
+  <link rel="stylesheet" href="style.css?v=1795974598">
 </head>
 <body class="verrou">
   <script>try { if (localStorage.getItem("gn-auth")) document.body.classList.add("reprise"); } catch { /* */ } if (/(^|[#&])cadre=1/.test(location.hash)) document.body.classList.add("cadre");</script>   <!-- déjà connecté : écran de chargement (charte.css, nexus.js) -->
@@ -27,8 +27,8 @@
           <h1 id="a-titre">Entraînement : des exercices mesurés pour progresser.</h1>
           <p class="a-sous">Choisis un exercice ou une séance, saisis chaque balle d'un appui, et suis ton niveau d'une fois à l'autre.</p>
           <ul class="a-points">
-            <li><b>Un catalogue</b> : les exercices de l'évaluation ffgolf pour commencer, d'autres ensuite.</li>
-            <li><b>Rapide</b> : un appui par balle, même sans réseau au practice.</li>
+            <li><b>Un catalogue</b> : l'évaluation ffgolf et des exercices de putting, petit jeu, wedging, long jeu et mental.</li>
+            <li><b>Rapide</b> : un appui par balle, même sans réseau au practice, ou une feuille imprimée à ressaisir ensuite.</li>
             <li><b>Ton niveau</b> : comparé aux tableaux de la ffgolf, du golfeur 100 au meilleur pro.</li>
           </ul>
         </div>
@@ -68,8 +68,11 @@
       </div>
       <nav class="vues" aria-label="Écrans" id="vues">
         <button type="button" data-vue="catalogue">Catalogue</button>
+        <button type="button" data-vue="composer">Composer<span id="vue-compo-nb"></span></button>
         <button type="button" data-vue="seance">Séance</button>
         <button type="button" data-vue="historique">Historique</button>
+        <button type="button" data-vue="ecrire" id="vue-ecrire" hidden>Écrire un exercice</button>
+        <a class="vers-module" href="aide.html" title="Notice d'Entraînement">? Aide</a>
       </nav>
       <div class="b-compte" id="b-compte" aria-live="polite"></div>
     </div>
@@ -78,13 +81,14 @@
 
   <main class="en-ecran" id="ecran"><p class="meta">Chargement…</p></main>
 
-  <footer class="pied">Exercices de l'évaluation ffgolf (niveaux : tableaux de Mark Broadie) · <a href="../saison/#v=rgpd">Tes données personnelles</a> · <a href="../">GolfNexus</a></footer>
+  <footer class="pied">Exercices de l'évaluation ffgolf (niveaux : tableaux de Mark Broadie) et exercices GolfNexus · <a href="aide.html">Notice</a> · <a href="../saison/#v=rgpd">Tes données personnelles</a> · <a href="../">GolfNexus</a></footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="../commun/v1/nexus.js"></script>
   <script src="../commun/v1/lanceur.js"></script>
-  <script src="exercices.js?v=1794859643"></script>
-  <script src="app.js?v=1794859643"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>   <!-- code QR de la feuille imprimée (ressaisie) -->
+  <script src="exercices.js?v=1795974598"></script>
+  <script src="app.js?v=1795974598"></script>
 </body>
 </html>

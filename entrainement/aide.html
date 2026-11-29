@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>GolfNexus · Notice d'Entraînement</title>
+  <link rel="icon" type="image/svg+xml" href="../saison/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../commun/v1/charte.css">
+  <!-- Notice d'Entraînement (29/11/2026, gabarit de la notice de Stats) : page statique, sans base ni connexion. Menu généré depuis les <h2>, recherche dans le texte
+       (sans accents) : les sections sans résultat sont masquées, les mots trouvés surlignés. Pour modifier la notice : éditer
+       les <section> ci-dessous (une section = un id = une entrée du menu). -->
+  <style>
+    .bandeau-in { display: flex; }
+    .vues a { color: #d6e6da; font-weight: 600; font-size: 14px; padding: 6px 14px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+    .vues a:hover { color: #fff; background: rgba(255,255,255,.08); }
+    .ai { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; padding-bottom: 60px; }
+    .ai-menu { position: sticky; top: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 14px; box-shadow: var(--ombre); }
+    .ai-q { width: 100%; box-sizing: border-box; border: 1px solid var(--bord); background: var(--fond); border-radius: 10px; padding: 9px 12px; font-size: 14px; color: var(--texte); }
+    .ai-q:focus-visible { outline: 2px solid var(--vert-2); outline-offset: 1px; }
+    .ai-nb { margin: 6px 2px 10px; font-size: 12px; color: var(--doux); min-height: 18px; }
+    .ai-menu ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+    .ai-menu li { counter-increment: s; }
+    .ai-menu a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--texte); text-decoration: none; font-weight: 500; }
+    .ai-menu a::before { content: counter(s); color: var(--doux); font-variant-numeric: tabular-nums; min-width: 14px; }
+    .ai-menu a:hover { background: var(--sauge-pale); }
+    .ai-menu a[aria-current] { background: var(--sauge-pale); color: var(--vert); font-weight: 700; }
+    .ai-menu li.vide a { opacity: .35; pointer-events: none; }
+    .ai-menu .b { font-size: 11px; background: var(--jaune); color: var(--jaune-texte); border-radius: 999px; padding: 0 6px; margin-left: auto; align-self: center; }
+    .ai-corps h1 { color: var(--vert); font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 4px; }
+    .ai-corps > .sous { color: var(--doux); margin: 0 0 18px; }
+    .ai-corps section { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 18px 22px; margin: 0 0 16px; box-shadow: var(--ombre); scroll-margin-top: 12px; }
+    .ai-corps section[hidden] { display: none; }
+    .ai-corps h2 { margin: 0 0 10px; color: var(--vert); font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+    .ai-corps h3 { margin: 16px 0 6px; font-size: 15px; }
+    .ai-corps p, .ai-corps li { line-height: 1.6; }
+    .ai-corps ul, .ai-corps ol { padding-left: 22px; }
+    .ai-corps li { margin: 3px 0; }
+    .ai-corps table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 10px 0; }
+    .ai-corps th, .ai-corps td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--bord); }
+    .ai-corps th { color: var(--doux); font-weight: 600; font-size: 12px; }
+    .ai-tab { overflow-x: auto; }
+    .ai-corps code { background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 1px 5px; font-size: 12px; }
+    .ai-corps mark { background: var(--jaune); color: var(--jaune-texte); border-radius: 3px; padding: 0 1px; }
+    .ai-allers { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+    .ai-aller { display: inline-block; font-size: 12px; font-weight: 600; color: var(--vert); background: var(--sauge-pale); border: 1px solid var(--bord);
+      border-radius: 999px; padding: 3px 10px; text-decoration: none; vertical-align: middle; margin-left: 4px; white-space: nowrap; }
+    .ai-allers .ai-aller { margin-left: 0; }
+    .ai-aller:hover { border-color: var(--sauge); }
+    .ai-aller:focus-visible { outline: 2px solid var(--vert-2); outline-offset: 2px; }
+    .ai-rien { text-align: center; color: var(--doux); padding: 30px; }
+    .ai-rien[hidden] { display: none; }
+    @media (max-width: 800px) {
+      .ai { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .ai > * { min-width: 0; }
+      .ai-menu { position: static; }
+      .ai-menu ol { display: flex; flex-wrap: wrap; gap: 4px; }
+      .ai-menu a { padding: 4px 10px; border: 1px solid var(--bord); border-radius: 999px; font-size: 13px; }
+      .ai-corps section { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bandeau">
+    <div class="bandeau-in">
+      <div class="marque">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f4f7f2"/><ellipse cx="30" cy="52" rx="20" ry="5" fill="#cfe3d3"/><path d="M22 10v41" stroke="#14532d" stroke-width="4.5" stroke-linecap="round"/><path d="M24 10l22 8-22 8z" fill="#f0b400"/><circle cx="43" cy="45" r="7" fill="#fff" stroke="#14532d" stroke-width="2"/></svg>
+        <div><div class="nom">Golf<span>Nexus</span> · Aide</div><p class="devise">Notice d'Entraînement</p></div>
+      </div>
+      <nav class="vues" aria-label="Retour"><a href="./">← Entraînement</a></nav>
+    </div>
+  </header>
+
+  <div class="ai">
+    <aside class="ai-menu" aria-label="Sommaire">
+      <input type="search" id="ai-q" class="ai-q" placeholder="Rechercher dans la notice…" aria-label="Rechercher dans la notice" autocomplete="off">
+      <p class="ai-nb" id="ai-nb" aria-live="polite"></p>
+      <ol id="ai-sommaire"></ol>
+    </aside>
+
+    <main class="ai-corps" id="ai-corps">
+      <h1>Notice d'Entraînement</h1>
+      <p class="sous">Mise à jour le 29/11/2026 · tape un mot dans la recherche (ex. « feuille », « cible », « radar »). Le bouton vert « … → » t'emmène directement à l'écran expliqué.</p>
+
+      <section id="bienvenue">
+        <h2>Bienvenue</h2>
+        <p>Entraînement t'aide à <b>organiser tes séances</b> avec des exercices <b>mesurés</b> : à chaque balle, tu notes le résultat d'un appui, et l'appli calcule ton score, ton pourcentage de réussite et, pour les exercices de la ffgolf, ton niveau.</p>
+        <div class="ai-tab"><table>
+          <thead><tr><th>Mot</th><th>Ce que c'est</th></tr></thead>
+          <tbody>
+            <tr><td><b>Exercice</b></td><td>un protocole précis (où se placer, combien de balles, ce qui compte comme réussi) et une saisie</td></tr>
+            <tr><td><b>Séance</b></td><td>plusieurs exercices enchaînés le même jour, dans les mêmes conditions</td></tr>
+            <tr><td><b>Séance type</b></td><td>une séance toute prête du catalogue (ex. « Évaluation ffgolf complète »)</td></tr>
+          </tbody>
+        </table></div>
+        <p>Tes séances ne sont vues que par toi et par les coachs dont tu as accepté le suivi.</p>
+      </section>
+
+      <section id="catalogue">
+        <h2>Le catalogue</h2>
+        <div class="ai-allers"><a class="ai-aller" href="./#catalogue">Ouvrir le catalogue →</a></div>
+        <p>Il rassemble les séances types et tous les exercices. Les pastilles en haut filtrent la liste : <b>Séances types</b>, <b>Évaluation ffgolf</b>, ou un secteur (Putting, Chipping, Bunker, Wedging, Long jeu, Mises en jeu, Mental).</p>
+        <ul>
+          <li><b>Faire seul</b> : commence tout de suite une séance avec ce seul exercice.</li>
+          <li><b>+ Séance</b> : ajoute l'exercice à la séance que tu composes (voir « Composer une séance »).</li>
+          <li><b>Commencer</b> / <b>Imprimer</b> sur une séance type : la lancer à l'écran, ou en faire une feuille papier.</li>
+        </ul>
+        <h3>D'où viennent les exercices ?</h3>
+        <ul>
+          <li><b>Évaluation ffgolf</b> : les 6 tests des groupes de Ligue (Spiral Game, putts longs, chipping, wedging, long jeu et drive, vitesse max). Ton niveau est comparé aux tableaux de Mark Broadie, du golfeur 100-110 au meilleur pro PGA.</li>
+          <li><b>GolfNexus</b> : un premier lot de putting, petit jeu, bunker, wedging, drive, trajectoires, défis et séances créatives. Ils portent l'étiquette <b>« à valider »</b> tant qu'un coach ne les a pas relus.</li>
+          <li><b>Ton coach</b> : les exercices qu'il écrit lui-même (voir « Pour le coach »).</li>
+        </ul>
+      </section>
+
+      <section id="seance">
+        <h2>Faire une séance</h2>
+        <div class="ai-allers"><a class="ai-aller" href="./#seance">Ouvrir la séance en cours →</a></div>
+        <h3>Les conditions du jour</h3>
+        <p>Au début, l'appli demande seulement les conditions utiles aux exercices de la séance : vitesse du green, fermeté, herbe ou tapis, vent, distances garçons ou filles, ton niveau pour la taille de la cible. Une fois remplies, elles se replient en une ligne (« modifier » pour les changer).</p>
+        <h3>Saisir les balles</h3>
+        <ul>
+          <li>Un onglet par exercice, et un <b>Bilan</b> à la fin quand la séance en a plusieurs. Le ✓ marque un exercice terminé.</li>
+          <li>« <b>Comment se passe l'exercice ?</b> » rappelle les consignes.</li>
+          <li>À chaque balle, <b>un appui</b> sur le gros bouton du résultat. L'appli passe seule à la balle suivante.</li>
+          <li>La <b>feuille</b> à côté se remplit comme une carte de score. La case jaune est la prochaine. Pour corriger, touche une case puis le bon résultat.</li>
+          <li>« ↶ Annuler le dernier » efface la dernière saisie.</li>
+        </ul>
+        <h3>Au clavier (ordinateur)</h3>
+        <p>Les touches <code>1</code> à <code>6</code> choisissent le résultat (le chiffre est écrit sur chaque bouton), les flèches <code>←</code> <code>→</code> changent de case, <code>Retour arrière</code> annule. Pour une mesure : tape la valeur puis <code>Entrée</code>.</p>
+        <h3>Finir</h3>
+        <p>« <b>Finir plus tard</b> » range la séance dans l'historique, d'où tu peux la reprendre. « Supprimer la séance » l'efface, avec tout ce qui a été saisi.</p>
+      </section>
+
+      <section id="gestes">
+        <h2>Les six façons de noter</h2>
+        <p>Chaque exercice utilise une seule façon de noter, toujours <b>un appui par balle</b> (ou par trou, par défi, par variante). Rien à additionner : l'appli fait les totaux.</p>
+        <div class="ai-tab"><table>
+          <thead><tr><th>Geste</th><th>Ce que tu touches</th><th>Ce que l'appli calcule</th></tr></thead>
+          <tbody>
+            <tr><td><b>Réussi / raté</b></td><td>✓ ou ✗</td><td>% de réussite, par situation, et si l'objectif est atteint</td></tr>
+            <tr><td><b>Zone</b></td><td>où la balle s'est arrêtée (rentré, à 1 pas, sur le green, fairway gauche…)</td><td>points du barème, proximité, médiane, fairways touchés et côté du raté</td></tr>
+            <tr><td><b>Coups par trou</b></td><td>1, 2, 3, 4 ou 5+</td><td>total, moyenne par trou, record à battre</td></tr>
+            <tr><td><b>Match</b></td><td>gagné, égalité ou perdu contre « Square »</td><td>le résultat du match : « 2 up », « Square », « 1 down »</td></tr>
+            <tr><td><b>Mesure</b></td><td>un chiffre lu (vitesse au radar…)</td><td>la meilleure valeur</td></tr>
+            <tr><td><b>Ressenti</b></td><td>🙂 😐 🙁 pour chaque variante, et une note si tu veux</td><td>rien : c'est pour toi et ton coach, ça ne compte pas dans les chiffres</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Avec ou sans radar</h3>
+        <p>Au wedging et aux fers de l'évaluation ffgolf, tu peux noter la <b>zone</b> (sans radar) ou taper la <b>distance au drapeau</b> lue sur le radar. Avec les zones, la médiane est estimée au milieu de chaque zone : le niveau est dit « approché ». Avec le radar, il est exact.</p>
+      </section>
+
+      <section id="cible">
+        <h2>La cible selon ton index</h2>
+        <p>Certains exercices (chips à cible, wedging à cible) adaptent la taille de la cible à ton niveau : son rayon est un pourcentage de la distance. L'appli le prend dans ton index (fiche de profil) ; tu peux le changer dans les conditions du jour.</p>
+        <div class="ai-tab"><table>
+          <thead><tr><th>Niveau</th><th>Rayon de la cible</th><th>Exemple à 20 m</th></tr></thead>
+          <tbody>
+            <tr><td>Pro</td><td>7,5 % de la distance</td><td>1,50 m</td></tr>
+            <tr><td>Index 7 ou moins</td><td>10 %</td><td>2 m</td></tr>
+            <tr><td>Index 8 à 17</td><td>15 %</td><td>3 m</td></tr>
+            <tr><td>Index 18 et plus</td><td>20 %</td><td>4 m</td></tr>
+          </tbody>
+        </table></div>
+        <p>Au putting, jusqu'à 3 m, la cible est toujours le trou. Le rayon est écrit à l'écran sous chaque situation, et sur la feuille imprimée.</p>
+      </section>
+
+      <section id="composer">
+        <h2>Composer une séance</h2>
+        <div class="ai-allers"><a class="ai-aller" href="./#composer">Composer →</a></div>
+        <p>Ajoute des exercices avec « + Séance » dans le catalogue, ou directement dans l'écran Composer. Tu y vois la durée, le nombre de balles, le temps par secteur (frise de couleurs) et le temps de ressaisie si tu imprimes.</p>
+        <ul>
+          <li>↑ ↓ changent l'ordre, ✕ retire un exercice. Donne un nom à la séance.</li>
+          <li><b>Commencer maintenant</b> : la séance s'ouvre à l'écran.</li>
+          <li><b>Imprimer la feuille</b> : voir la section suivante.</li>
+          <li><b>Garder dans Mes séances</b> : tu la retrouves dans le catalogue (pastille « Mes séances ») pour la refaire.</li>
+        </ul>
+      </section>
+
+      <section id="feuille">
+        <h2>La feuille imprimée et la ressaisie</h2>
+        <p>Pas de téléphone au practice ? Imprime la séance, note sur le papier, et recopie ensuite.</p>
+        <h3>Imprimer</h3>
+        <ul>
+          <li>« Imprimer » sur une séance type ou une de tes séances, ou « Imprimer la feuille » dans Composer.</li>
+          <li>La feuille A4 contient les conditions à entourer, les consignes, et <b>une case par balle dans l'ordre de jeu</b>. Il n'y a rien à calculer sur le papier.</li>
+          <li>En haut à droite : un <b>code QR</b> et un code court de 6 caractères qui identifient la feuille.</li>
+          <li>La feuille est aussitôt rangée dans l'historique, rubrique <b>« À ressaisir »</b>. « Réimprimer » la ressort à l'identique.</li>
+        </ul>
+        <h3>Ressaisir</h3>
+        <ul>
+          <li>Scanne le code QR avec le téléphone (connecté au même compte), ou ouvre <b>Historique › À ressaisir › Ressaisir</b>.</li>
+          <li>Indique la <b>date</b> de la séance, puis recopie case par case, dans l'ordre de la feuille : la case jaune est la prochaine. Compte environ 1,5 seconde par case.</li>
+          <li>La séance redevient une séance normale : score, niveau, historique.</li>
+        </ul>
+        <div class="ai-allers"><a class="ai-aller" href="./#historique">Voir les feuilles à ressaisir →</a></div>
+      </section>
+
+      <section id="historique">
+        <h2>L'historique</h2>
+        <div class="ai-allers"><a class="ai-aller" href="./#historique">Ouvrir l'historique →</a></div>
+        <ul>
+          <li><b>À ressaisir</b> : les feuilles imprimées pas encore recopiées.</li>
+          <li><b>Par exercice</b> : combien de fois tu l'as fait, ton dernier résultat et les 5 derniers, du plus ancien au plus récent.</li>
+          <li><b>Séances</b> : chaque séance avec ses résultats ; « Voir » ou « Reprendre » si elle n'est pas finie.</li>
+        </ul>
+      </section>
+
+      <section id="reseau">
+        <h2>Sans réseau</h2>
+        <p>Au practice, le réseau manque souvent. La séance en cours est gardée <b>sur le téléphone</b> à chaque appui, et envoyée dans ton compte dès que le réseau revient. Le message en haut à droite de la séance l'indique : « Enregistrée sur le téléphone, envoi dès que le réseau revient », puis « Enregistrée dans ton compte ».</p>
+        <p>Ne vide pas les données du navigateur avant le retour du réseau : la séance non envoyée serait perdue.</p>
+      </section>
+
+      <section id="coach">
+        <h2>Pour le coach : écrire un exercice</h2>
+        <div class="ai-allers"><a class="ai-aller" href="./#ecrire">Écrire un exercice →</a></div>
+        <p>L'onglet <b>« Écrire un exercice »</b> est réservé aux coachs. L'aperçu à droite montre en direct la carte du catalogue, l'écran du joueur et la grille de la feuille imprimée.</p>
+        <ol>
+          <li><b>Nom</b> et <b>secteur</b>.</li>
+          <li><b>Geste de saisie</b> : une des six façons de noter. Pour « Zone », choisis le jeu de boutons (proximité en pas, barème chipping ou putting ffgolf, distance au drapeau, couloir de drive).</li>
+          <li><b>Situations</b>, une par ligne (« 15 m rough »). Écris la distance en mètres : elle sert à calculer la cible. Pour « Coups par trou », une ligne par trou ; pour « Match », un défi et ses seuils par ligne ; pour « Ressenti », une variante par ligne.</li>
+          <li><b>Balles par situation</b> et <b>ordre</b> : toutes les balles d'une situation puis la suivante, ou une balle de chaque situation puis on recommence.</li>
+          <li><b>Objectif</b> (réussi / raté), <b>cible</b> (le trou, un % fixe de la distance, ou selon l'index du joueur), <b>durée</b>, <b>conditions</b> à demander.</li>
+          <li><b>Résumé</b> (une phrase) et <b>consignes</b> (une par ligne).</li>
+        </ol>
+        <p>« Enregistrer » le garde dans ton compte ; « Enregistrer et essayer » lance une séance avec lui. Tes exercices apparaissent dans le catalogue (pastille « Mes exercices ») et peuvent entrer dans tes séances.</p>
+        <p><b>Pour l'instant, tes joueurs ne les voient pas.</b> « Copier la fiche » copie l'exercice : envoie-le à GolfNexus pour qu'il rejoigne le catalogue. Le partage direct avec tes joueurs arrive à la prochaine étape.</p>
+      </section>
+
+      <section id="faq">
+        <h2>Questions fréquentes</h2>
+        <h3>Le code QR ouvre « Feuille introuvable ».</h3>
+        <p>Le téléphone doit être connecté avec le compte qui a imprimé la feuille. Sinon, ouvre-la depuis Historique › À ressaisir.</p>
+        <h3>Je me suis trompé de case.</h3>
+        <p>Touche la case sur la feuille de l'écran, puis le bon résultat. Ou « ↶ Annuler le dernier ».</p>
+        <h3>Mon niveau est « approché ».</h3>
+        <p>Tu as noté des zones au lieu des distances radar : la médiane est estimée. Avec un radar, choisis « Avec radar (mètres) ».</p>
+        <h3>Pourquoi pas de niveau pour les exercices GolfNexus ?</h3>
+        <p>Les niveaux viennent des tableaux de la ffgolf, qui ne couvrent que ses 6 tests. Pour les autres, suis ton pourcentage, ton total ou ton record d'une séance à l'autre dans l'historique.</p>
+        <h3>Le ressenti n'apparaît pas dans mes chiffres.</h3>
+        <p>C'est voulu : les visages des séances créatives restent dans l'historique de la séance, pour toi et ton coach, sans entrer dans les statistiques.</p>
+        <h3>J'ai lancé une autre séance par erreur.</h3>
+        <p>La précédente n'est pas perdue : elle est dans l'historique, bouton « Reprendre ».</p>
+        <h3>La page n'a pas changé après une mise à jour.</h3>
+        <p>Recharge-la complètement : Ctrl + Maj + R sur ordinateur.</p>
+      </section>
+
+      <p class="ai-rien" id="ai-rien" hidden>Aucun résultat. Essaie un autre mot, ou demande à ton coach.</p>
+    </main>
+  </div>
+
+  <script>
+    // menu depuis les sections, recherche sans accents, section courante surlignée dans le menu
+    (() => {
+      const plier = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const S = [...document.querySelectorAll("#ai-corps section")];
+      const menu = document.getElementById("ai-sommaire"), q = document.getElementById("ai-q");
+      const nb = document.getElementById("ai-nb"), rien = document.getElementById("ai-rien");
+      menu.innerHTML = S.map((s) => `<li data-id="${s.id}"><a href="#${s.id}">${s.querySelector("h2").textContent}<span class="b" hidden></span></a></li>`).join("");
+      const LI = Object.fromEntries([...menu.children].map((li) => [li.dataset.id, li]));
+      // texte d'origine de chaque nœud texte, pour surligner puis revenir en arrière
+      const noeuds = S.map((s) => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (w.currentNode.nodeValue.trim()) L.push(w.currentNode); return L; });
+      const marques = [];
+      function effacer() { for (const m of marques.splice(0)) { const p = m.parentNode; if (p) { p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); } } }
+      function surligner(n, mots) {
+        const t = n.nodeValue, pt = plier(t); let iv = [];
+        for (const m of mots) { let i = 0; while ((i = pt.indexOf(m, i)) >= 0) { iv.push([i, i + m.length]); i += m.length; } }
+        if (!iv.length) return 0;
+        iv.sort((a, b) => a[0] - b[0]); const F = []; for (const x of iv) { const d = F[F.length - 1]; if (d && x[0] <= d[1]) d[1] = Math.max(d[1], x[1]); else F.push([...x]); }
+        const frag = document.createDocumentFragment(); let k = 0;
+        for (const [a, b] of F) { frag.append(t.slice(k, a)); const mk = document.createElement("mark"); mk.textContent = t.slice(a, b); marques.push(mk); frag.append(mk); k = b; }
+        frag.append(t.slice(k)); n.parentNode.replaceChild(frag, n); return F.length;
+      }
+      function chercher() {
+        effacer();
+        S.forEach((s, i) => { noeuds[i] = []; const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.nodeValue.trim() && !w.currentNode.parentNode.closest(".ai-aller")) noeuds[i].push(w.currentNode); });
+        const mots = plier(q.value).trim().split(/\s+/).filter((m) => m.length > 1);
+        let total = 0, sections = 0;
+        S.forEach((s, i) => {
+          const txt = plier(s.textContent), ok = !mots.length || mots.every((m) => txt.includes(m));
+          s.hidden = !ok; const li = LI[s.id], b = li.querySelector(".b");
+          li.classList.toggle("vide", !ok); b.hidden = true;
+          if (ok && mots.length) { let n = 0; for (const nd of noeuds[i]) n += surligner(nd, mots); total += n; sections++; b.textContent = n; b.hidden = !n; }
+        });
+        nb.textContent = mots.length ? (sections ? `${total} résultat${total > 1 ? "s" : ""} dans ${sections} section${sections > 1 ? "s" : ""}` : "") : "";
+        rien.hidden = !mots.length || sections > 0;
+        try { history.replaceState(null, "", mots.length ? "#q=" + encodeURIComponent(q.value.trim()) : location.pathname); } catch { /* */ }
+      }
+      let minuteur; q.addEventListener("input", () => { clearTimeout(minuteur); minuteur = setTimeout(chercher, 150); });
+      q.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { q.value = ""; chercher(); }
+        if (e.key === "Enter") { const s = S.find((x) => !x.hidden); (s?.querySelector("mark") || s)?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      });
+      // section courante dans le menu
+      const vis = new IntersectionObserver((E) => { for (const e of E) if (e.isIntersecting) { for (const li of menu.children) li.firstChild.removeAttribute("aria-current"); LI[e.target.id]?.firstChild.setAttribute("aria-current", "true"); } }, { rootMargin: "-20% 0px -70% 0px" });
+      S.forEach((s) => vis.observe(s));
+      // lien direct : aide.html#q=putts ou aide.html#indicateurs
+      const h = decodeURIComponent(location.hash.slice(1));
+      if (h.startsWith("q=")) { q.value = h.slice(2); chercher(); }
+      else if (h && document.getElementById(h)) document.getElementById(h).scrollIntoView();
+      if (matchMedia("(min-width: 801px)").matches) q.focus();
+    })();
+  </script>
+  <!-- menu des modules sur le logo (12/11) : on lit le rôle du compte connecté pour afficher les mêmes modules qu'ailleurs -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
+  <script src="../commun/v1/nexus.js"></script>
+  <script src="../commun/v1/lanceur.js"></script>
+  <script>sb?.auth.getSession().then(({ data }) => { if (data?.session?.user) nexusLireProfil(data.session.user).catch(() => {}); });</script>
+</body>
+</html>
