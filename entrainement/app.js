@@ -522,16 +522,17 @@ function vueEcrire() {
     <div class="en-ed">
       <section class="en-bloc en-groupe">
         <label class="en-champ">1 · Nom<input id="ed-titre" maxlength="60" value="${esc(x.titre)}" placeholder="Ex. : Chips à cible 10 / 15 / 20 m"></label>
-        <div class="en-2col">
-          <label class="en-champ">2 · Secteur<select id="ed-secteur">${Object.keys(SECTEURS).map((s) => opt(s, s, x.secteur)).join("")}</select></label>
-          <label class="en-champ">3 · Geste de saisie<select id="ed-geste">${Object.entries(GESTES).map(([k, g]) => opt(k, g.nom, x.geste)).join("")}</select></label>
-        </div>
-        <p class="en-note" style="margin:0" id="ed-geste-aide">${esc(GESTES[x.geste].aide)}</p>
-        <label class="en-champ" ${x.geste === "zone" ? "" : "hidden"}>Zones (boutons proposés)<select id="ed-choix">${ZONES.map((z) => opt(z, CHOIX[z].t, x.choix)).join("")}</select></label>
+        <label class="en-champ">2 · Secteur<select id="ed-secteur">${Object.keys(SECTEURS).map((s) => opt(s, s, x.secteur)).join("")}</select></label>
+        <div class="en-champ"><span>3 · À chaque balle, le joueur touche…</span>
+          <div class="en-gestes" role="radiogroup" aria-label="Façon de noter">${Object.entries(GESTES).map(([k, g]) => `<button type="button" role="radio" aria-checked="${x.geste === k}" data-ed-geste="${k}">
+            <b>${esc(g.nom)}</b><span class="en-mini">${exemple(k).map((t) => `<i>${esc(t)}</i>`).join("")}</span><small>${esc(g.aide)}</small></button>`).join("")}</div></div>
+        ${x.geste === "zone" ? `<div class="en-champ"><span>Quelles zones ?</span>
+          <div class="en-gestes en-zones" role="radiogroup" aria-label="Zones proposées">${ZONES.map((z) => `<button type="button" role="radio" aria-checked="${x.choix === z}" data-ed-choix="${z}">
+            <b>${esc(CHOIX[z].t)}</b><span class="en-mini">${CHOIX[z].L.map((o) => `<i>${esc(o.court)}</i>`).join("")}</span></button>`).join("")}</div></div>` : ""}
         <label class="en-champ">4 · ${lignesN}<textarea id="ed-lignes" rows="5" placeholder="10 m bon lie&#10;15 m rough&#10;20 m en montée">${esc(x.lignes)}</textarea></label>
         <div class="en-2col">
           <label class="en-champ" ${["coups", "match", "ressenti"].includes(x.geste) ? "hidden" : ""}>5 · ${x.geste === "mesure" ? "Nombre de mesures" : "Balles par situation"}<input id="ed-tours" type="number" min="1" max="20" value="${esc(x.tours)}"></label>
-          <label class="en-champ" ${["reussite", "zone"].includes(x.geste) ? "" : "hidden"}>Ordre des balles<select id="ed-ordre">${opt("ligne", "Toutes les balles d'une situation, puis la suivante", x.ordre)}${opt("tour", "Une balle de chaque situation, puis on recommence", x.ordre)}</select></label>
+          <label class="en-champ" ${["reussite", "zone"].includes(x.geste) ? "" : "hidden"}>Ordre des balles<select id="ed-ordre">${opt("ligne", "Situation par situation", x.ordre)}${opt("tour", "En alternance (une balle de chaque)", x.ordre)}</select></label>
           <label class="en-champ" ${x.geste === "mesure" ? "" : "hidden"}>Unité<input id="ed-unite" maxlength="10" value="${esc(x.unite)}" placeholder="mph, m…"></label>
         </div>
         <div class="en-2col">
@@ -560,20 +561,31 @@ function majApercu() {
   const a = $("ed-apercu"); if (!a) return;
   const e = exDepuisEd(), s = { conditions: {}, resultats: { [e.id]: vide(e) }, exercices: [e.id] };
   if (e.conds.includes("i")) s.conditions.i = "17";
-  a.innerHTML = `<div class="en-bloc en-fiche"><span class="en-type">Carte du catalogue</span><span class="en-type"><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${esc(e.secteur)} · ${esc(GESTES[e.geste].nom)}</span><h3>${esc(e.titre)}</h3><p>${esc(e.resume || "Résumé à écrire.")}</p><p class="en-note" style="margin:0">${esc(resumeGeste(e))} · ${nbAppuis(e)} appuis · ${e.duree}</p></div>
-    <div class="en-bloc"><span class="en-type">Écran du joueur (aperçu${e.cible?.mode === "index" ? ", cible pour un index 8 à 17" : ""})</span><div class="en-apercu-ecran" inert>${vueExoApercu(e, s)}</div></div>
+  const tmp = document.createElement("div"); tmp.innerHTML = vueExo(e, s);
+  const saisie = tmp.querySelector(".en-saisie"); saisie?.querySelector(".en-outils")?.remove(); saisie?.querySelector(".en-mode")?.remove();
+  a.innerHTML = `<div class="en-bloc"><span class="en-type">Ce que le joueur voit à chaque balle${e.cible?.mode === "index" ? " (cible pour un index 8 à 17)" : ""}</span><div class="en-apercu-ecran" inert>${saisie ? saisie.innerHTML : ""}</div></div>
+    <div class="en-bloc en-fiche"><span class="en-type">Carte du catalogue</span><span class="en-type"><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${esc(e.secteur)} · ${esc(GESTES[e.geste].nom)}</span><h3>${esc(e.titre)}</h3><p>${esc(e.resume || "Résumé à écrire.")}</p><p class="en-note" style="margin:0">${esc(resumeGeste(e))} · ${nbAppuis(e)} appuis · ${e.duree}</p></div>
     <div class="en-bloc"><span class="en-type">Sur la feuille imprimée</span><div class="fp-defile"><div class="fp fp-mini"><div class="fp-ex"><div class="fp-t" style="border-color:${couleur(e.secteur)}"><b>${esc(e.titre)}</b><span>${esc(resumeGeste(e))}</span></div>${e.aide.length ? `<div class="fp-cons">${e.aide.map(esc).join(" ")}</div>` : ""}${papierExo(e, s.conditions)}</div></div></div></div>`;
   const er = erreursEd(); $("ed-erreurs").innerHTML = er.map((t) => `<p>${esc(t)}</p>`).join("");
 }
-const vueExoApercu = (e, s) => vueExo(e, s);
+// boutons montrés sur la carte de chaque geste (éditeur)
+function exemple(k) {
+  if (k === "zone") return CHOIX[ed().choix || "prox"].L.map((o) => o.court);
+  if (k === "mesure") return ["95", "102", "…", "OK"];
+  return CHOIX[GESTES[k].choix].L.map((o) => o.court);
+}
+function changerGeste(x, g) {
+  x.geste = g;
+  const d = { reussite: [10, "ligne"], zone: [5, "tour"], mesure: [5, "ligne"] }[g]; if (d) { x.tours = d[0]; x.ordre = d[1]; }
+  lsSet(cleEd(), JSON.stringify(x));
+}
 function lireEd(id) {
   const x = ed(), el = $(id); if (!el) return false;
   const k = id.slice(3);
   if (k.startsWith("cond-")) { const c = k.slice(5); x.conds = el.checked ? [...new Set([...x.conds, c])] : x.conds.filter((y) => y !== c); }
   else x[k] = el.value;
-  if (k === "geste") { const d = { reussite: [10, "ligne"], zone: [5, "tour"], mesure: [5, "ligne"] }[x.geste]; if (d) { x.tours = d[0]; x.ordre = d[1]; } }
   lsSet(cleEd(), JSON.stringify(x));
-  return ["geste", "cible"].includes(k);   // ces champs changent le formulaire lui-même
+  return k === "cible";   // ces champs changent le formulaire lui-même
 }
 async function garderEd() {
   const er = erreursEd().filter((t) => !/ignorées|sans distance/.test(t));
@@ -638,6 +650,8 @@ document.addEventListener("click", async (ev) => {
   if (d.compoCharger) { const x = (Compte.ent().seances || []).find((y) => y.id === d.compoCharger); if (x) { etat.compo = { id: x.id, titre: x.titre, exos: [...x.exos] }; garderCompo(); } return rendre(); }
   if (d.compoOublier) { await Compte.setEnt({ seances: (Compte.ent().seances || []).filter((y) => y.id !== d.compoOublier) }); return rendre(); }
   // écrire un exercice
+  if (d.edGeste) { changerGeste(ed(), d.edGeste); return rendre(); }
+  if (d.edChoix) { ed().choix = d.edChoix; lsSet(cleEd(), JSON.stringify(ed())); return rendre(); }
   if (d.edGarder != null) { if (await garderEd()) rendre(); return; }
   if (d.edEssayer != null) { const e = await garderEd(); if (e) lancer(e.titre, [e.id], null); return; }
   if (d.edCopier != null) { const txt = JSON.stringify(exDepuisEd(), (k, v) => (k === "type" ? undefined : v), 1); const j = $("ed-json"); j.hidden = false; j.value = txt;

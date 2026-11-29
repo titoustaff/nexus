@@ -221,3 +221,15 @@ details.en-aide ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 
   .fp-defile { overflow: visible; padding: 0; }
   .fp { box-shadow: none; width: auto; min-height: 0; margin: 0; }
 }
+
+/* éditeur : choix de la façon de noter (29/11) : une carte par geste, avec les boutons que le joueur touchera */
+.en-gestes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.en-gestes button { display: grid; gap: 5px; align-content: start; text-align: left; font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--bord); border-radius: 12px; padding: 10px; cursor: pointer; }
+.en-gestes button[aria-checked="true"] { border: 2px solid var(--vert); padding: 9px; background: color-mix(in srgb, var(--vert-2) 10%, var(--fond)); }
+.en-gestes button:focus-visible { outline: 2px solid var(--jaune); outline-offset: 2px; }
+.en-gestes b { font-size: 14px; color: var(--texte); }
+.en-gestes small { font-size: 12px; font-weight: 500; color: var(--doux); line-height: 1.35; }
+.en-mini { display: flex; flex-wrap: wrap; gap: 3px; }
+.en-mini i { font-style: normal; font-size: 12px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); border-radius: 6px; padding: 1px 6px; color: var(--texte); }
+.en-zones { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.en-champ select, .en-champ input { width: 100%; min-width: 0; box-sizing: border-box; }
