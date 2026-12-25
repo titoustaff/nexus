@@ -20,6 +20,13 @@ function km(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const golfDe = (t) => etat.golfs[t.golf];
+// Saison « en cours » : l'année civile tant qu'il y reste un tournoi jouable (fin >= aujourd'hui) ;
+// sinon l'année suivante si son calendrier est déjà importé (ex. le 25/12/2026 → 2027).
+const anneeSaison = () => {
+  const an = new Date().getFullYear();
+  const reste = etat.tournois.some((t) => t.annee === an && t.fin >= AUJ);
+  return !reste && etat.tournois.some((t) => t.annee === an + 1) ? an + 1 : an;
+};
 // Mérites ffgolf, nommés et rangés comme les circuits (le Mérite National Amateur = circuit « Adultes »)
 const LISTES_M = { jeunes: "Jeunes", amateurs: "Adultes", midams: "Mid-Amateurs", seniors: "Seniors" };
 const LISTE_DU_CIRCUIT = { jeunes: "jeunes", gp: "amateurs", mid: "midams", seniors: "seniors" };
@@ -152,7 +159,7 @@ async function resultats() {
 // ------------------------------------------------------------------ filtres
 function initFiltres() {
   const annees = [...new Set(etat.tournois.map((t) => t.annee))].sort();
-  const an = new Date().getFullYear();
+  const an = anneeSaison();
   // seul critère par défaut : l'année en cours (pastille retirable) ; la liste s'ouvre sur le prochain tournoi
   const defaut = annees.includes(an) ? an : annees.at(-1);
   $("f-annee").innerHTML = `<option value="">Toutes</option>` + annees.map((a) => `<option ${a === defaut ? "selected" : ""}>${a}</option>`).join("");
@@ -246,7 +253,7 @@ function filtrer() {
 
 // Tuiles cliquables : chacune applique son critère de période (les critères géographiques sont conservés).
 function tuile(k) {
-  const an = new Date().getFullYear();
+  const an = anneeSaison();
   if (etat.kpi === k) k = null;                      // re-clic : on désactive
   etat.kpi = k; etat.vue = k === "golfs" ? "golfs" : "tournois";
   const set = (a, m, v) => { $("f-annee").value = a; $("f-mois").value = m; $("f-avenir").checked = v; };
@@ -416,7 +423,7 @@ $("l-prochain").checked = lsGet("gn-prochain") !== "0";
 $("l-prochain").addEventListener("change", (e) => { lsSet("gn-prochain", e.target.checked ? "1" : "0"); allerAuProchain(true); });
 
 function kpis() {
-  const an = new Date().getFullYear(), circ = $("f-circuit").value;
+  const an = anneeSaison(), circ = $("f-circuit").value;
   const pool = etat.tournois.filter(geo);
   const [lun, dim] = semaine(AUJ), mois = AUJ.slice(0, 7);
   const n = {
@@ -511,7 +518,7 @@ $("actifs").addEventListener("click", (e) => {
 });
 
 function enBref() {
-  const s = $("f-sexe").value, an = new Date().getFullYear();
+  const s = $("f-sexe").value, an = anneeSaison();
   const circ = $("f-circuit").value;
   const saison = etat.tournois.filter((t) => t.annee === an && ouvertA(t, s) && (!circ || circuitDe(t) === circ));
   const joues = saison.filter((t) => t.fin < AUJ).length;
@@ -1093,7 +1100,7 @@ function toutRafraichir() {
 }
 function majBadgeSaison() {
   setTimeout(() => rendreBienvenue(), 0);
-  const an = new Date().getFullYear();
+  const an = anneeSaison();
   const n = Saison.entrees(Saison.active(an)).length;
   const b = $("nb-saison"); b.hidden = !n; b.textContent = n;
 }
@@ -1291,7 +1298,7 @@ function evenementsDe(an) {
     .map((ev) => ({ t: { id: "club:" + ev.id, nom: ev.nom, debut: ev.debut, fin: ev.fin || ev.debut, golf: ev.golf, golf_nom: ev.golf_nom, ev }, e: { statut: "coach" } }));
 }
 function rendreSaison() {
-  const an0 = new Date().getFullYear();
+  const an0 = anneeSaison();
   // toutes les années connues : on peut construire une saison passée (pour s'entraîner) ou la suivante
   const annees = [...new Set([an0, ...etat.tournois.map((t) => t.annee), ...Saison.listes.map((l) => l.annee)])].filter(Boolean).sort();
   const an = etat.sAnnee ||= an0;
