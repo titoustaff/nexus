@@ -558,3 +558,9 @@ html, body { overflow-x: clip; }   /* filet de sécurité : jamais de défilemen
 .pa-invites { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
 .pa-invites label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .pa-invites select { width: auto; }
+/* 31/12/2026 : la liste des clubs s'ouvre dans le bandeau ; il ne doit pas la couper (charte : overflow hidden) */
+.bandeau { overflow: visible; }
+@media (max-width: 640px) {   /* téléphone : liste sur toute la largeur, sous le bandeau */
+  .b-club.nx-vue-qui { position: static; }
+  .b-club .nx-vue-pop { left: 16px; right: 16px; width: auto; }
+}
