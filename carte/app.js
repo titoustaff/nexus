@@ -6,8 +6,7 @@
 
 const etat = { golfs: {}, tournois: [], ecran: "liste", vue: "", parties: [], partie: null, i: 0 };
 const $ = (id) => document.getElementById(id);
-// date du jour EN HEURE LOCALE (AUJ, commun, est en heure universelle : entre minuit et 1–2 h, il donne encore la veille)
-const JOUR = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+const JOUR = AUJ;   // date du jour en heure locale (commun, jourLocal)
 const CONTEXTES = { libre: "Partie libre", entrainement: "Entraînement", rencontre: "Rencontre", competition: "Événement hors Mérite", tournoi: "Tournoi ffgolf" };
 const FAIRWAYS = [["gauche", "Gauche"], ["fairway", "Fairway"], ["droite", "Droite"], ["court", "Court"], ["long", "Long"]];
 // mise en jeu : un fairway vu de dessus (rough à gauche et à droite, long au-dessus, court en dessous) ; la balle se pose
