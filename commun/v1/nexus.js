@@ -267,13 +267,22 @@ function nexusBrancherPanneau(rendre, compteModule) {
     }
   });
 }
+// Se déconnecter efface de ce navigateur les copies de ce qui est déjà dans le compte (appareil partagé, 31/12) : séances
+// données par le coach, séance d'entraînement envoyée (« envoyee », posé par Entraînement), dernier joueur regardé.
+// Ce qui n'existe qu'ici est gardé : séance pas encore envoyée (practice sans réseau), brouillons (-compo-, -ed-).
+function nexusEffacerCopies() {
+  try {
+    for (const k of Object.keys(localStorage))
+      if (k === "nx-joueur-vu" || k.startsWith("gn-entrainement-dons-") || (/^gn-entrainement-[0-9a-f-]{36}$/.test(k) && (!lsGet(k) || jsonLs(k)?.envoyee))) localStorage.removeItem(k);
+  } catch { /* stockage bloqué */ }
+}
 // boutons du panneau ; renvoie true si le clic est traité (le module arrête alors son propre traitement)
 function nexusClicPanneau(id, rendre) {
   if (id === "c-autre") { compte.envoye = null; rendre(); return true; }
   if (id === "c-par-lien" || id === "c-par-mdp") { compte.email = nx$("c-email")?.value.trim() || compte.email; compte.parLien = id === "c-par-lien"; rendre(); nx$("c-email")?.focus(); return true; }
   if (id === "c-plus-tard") { Object.assign(compte, { viaLien: false, mdp: false, ouvert: false }); rendre(); return true; }
   if (id === "c-mdp") { compte.mdp = true; rendre(); nx$("c-nouveau")?.focus(); return true; }
-  if (id === "c-sortir") { compte.ouvert = false; sb.auth.signOut().then(() => { location.hash = ""; location.reload(); }); return true; }
+  if (id === "c-sortir") { compte.ouvert = false; sb.auth.signOut().then((r) => { if (!r?.error) nexusEffacerCopies(); location.hash = ""; location.reload(); }); return true; }
   return false;
 }
 
