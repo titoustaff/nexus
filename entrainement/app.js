@@ -7,7 +7,7 @@
 // Hors réseau : la séance en cours vit dans le navigateur (localStorage) et part vers la base dès que possible.
 
 const $ = (id) => document.getElementById(id);
-const etat = { vue: "", filtre: "tout", seance: null, seances: [], envoi: "ok", minuteur: null, confirmer: null, compo: null, feuille: null, ed: null, bilan: null, histSecteur: "", histCherche: "" };
+const etat = { vue: "", filtre: "tout", seance: null, seances: [], envoi: "ok", minuteur: null, confirmer: null, compo: null, feuille: null, ed: null, bilan: null, fini: false, apercu: null, histSecteur: "", histCherche: "" };
 let PERSO = [];   // exercices écrits par le coach (sa fiche), préparés comme ceux du catalogue
 const exo = (id) => EXERCICES.find((e) => e.id === id) || PERSO.find((e) => e.id === id);
 const tousExos = () => [...EXERCICES, ...PERSO];
@@ -173,8 +173,17 @@ const majEnvoi = (m) => { m.className = "en-envoi" + (etat.envoi === "attente" ?
 const cur = () => exo(etat.seance.cur), rc = () => etat.seance.resultats[etat.seance.cur];
 const suivantVide = (A, k) => { for (let j = k + 1; j < A.length; j++) if (!A[j]) return j; for (let j = 0; j < k; j++) if (!A[j]) return j; return k; };
 function finSaisie() {
-  const s = etat.seance; s.terminee = s.exercices.every((id) => calc(exo(id), s.resultats[id]).fini);
+  const s = etat.seance, avant = s.terminee; s.terminee = s.exercices.every((id) => calc(exo(id), s.resultats[id]).fini);
   garder(); rendre();
+  if (s.terminee && !avant) terminer(s);
+}
+// séance complète : enregistrée, elle quitte « À faire » et son bilan s'ouvre (hors réseau, elle reste ouverte)
+async function terminer(s) {
+  if (!(await rangee())) { if (etat.vue === "seance") rendre(); return; }
+  if (etat.seance !== s || !s.terminee) return;   // entre-temps : dernier appui annulé, ou autre séance ouverte
+  const x = etat.seances.find((y) => y.id === s.id), ici = etat.vue === "seance";
+  etat.seance = null; lsSet(cleLocale(), "");
+  if (ici && x) aller("historique", x, true); else rendre();
 }
 function choisir(val) {
   const e = cur(), r = rc();
@@ -257,7 +266,7 @@ function vueCatalogue() {
   return `<h2>Catalogue</h2>
     ${barreCompo()}
     <div class="en-puces" role="group" aria-label="Filtrer le catalogue">${filtres().map(([k, l]) => `<button type="button" class="en-puce" aria-pressed="${f === k}" data-filtre="${esc(k)}">${esc(l)}</button>`).join("")}</div>
-    ${etat.confirmer?.type === "remplacer" ? `<div class="en-bloc"><p><b>Une séance est en cours (${esc(etat.seance.titre)}).</b> Elle reste dans l'onglet Séance, tu pourras la reprendre.</p>
+    ${etat.confirmer?.type === "remplacer" ? `<div class="en-bloc"><p><b>Une séance est en cours (${esc(etat.seance.titre)}).</b> Elle reste dans l'onglet « À faire », tu pourras la reprendre.</p>
       <div class="en-outils"><button type="button" class="btn plein" data-confirmer-oui>Commencer la nouvelle</button><button type="button" class="btn" data-confirmer-non>Garder la séance en cours</button></div></div>` : ""}
     <div class="en-cartes">${miennes.map((x) => carteSeance(x, true)).join("")}${seances.map((x) => carteSeance(x)).join("")}${exos.map(carteExo).join("")}</div>
     <p class="en-note">Exercices « à valider » : premier lot proposé par GolfNexus, en attente de l'avis d'un coach. « + Séance » ajoute un exercice à la séance que tu composes.</p>`;
@@ -277,7 +286,8 @@ function vueConds() {
 }
 function vueSeance() {
   const s = etat.seance;
-  if (!s) return `<h2>Séance</h2>${vueAFaire() || `<div class="en-bloc en-vide"><p><b>Rien à faire pour l'instant.</b></p><p class="meta">Choisis un exercice ou une séance dans le catalogue, ou compose la tienne.</p></div>`}
+  if (etat.apercu) return vueApercu(etat.apercu);
+  if (!s) return `<h2>À faire</h2>${vueAFaire() || `<div class="en-bloc en-vide"><p><b>Rien à faire pour l'instant.</b></p><p class="meta">Choisis un exercice ou une séance dans le catalogue, ou compose la tienne.</p></div>`}
     <div class="en-outils"><button type="button" class="btn ${aFaire().length ? "" : "plein"}" data-vue="catalogue">Ouvrir le catalogue</button></div>`;
   const onglets = s.exercices.map((id) => { const e = exo(id), R = calc(e, s.resultats[id]); return `<button type="button" class="en-puce ${R.fini ? "fait" : ""}" aria-pressed="${s.cur === id}" data-exo="${id}">${esc(e.titre)}</button>`; }).join("")
     + (s.exercices.length > 1 ? `<button type="button" class="en-puce" aria-pressed="${s.cur === "bilan"}" data-exo="bilan">Bilan</button>` : "");
@@ -451,12 +461,12 @@ function feuilleA4(s) {
     ${conds ? `<div class="fp-conds">${conds}</div>` : ""}
     ${E.map((e, i) => `<div class="fp-ex"><div class="fp-t" style="border-color:${couleur(e.secteur)}"><b>${i + 1}. ${esc(e.titre)}</b><span>${esc(resumeGeste(e))}</span></div>
       ${e.aide.length ? `<div class="fp-cons">${e.aide.map(esc).join(" ")}</div>` : ""}${papierExo(e, s.conditions)}</div>`).join("")}
-    <div class="fp-pied"><span>Une case par balle, dans l'ordre. Rien à additionner : l'appli calcule.</span><span>Ressaisie : scanner le code, ou Entraînement › Séance › À ressaisir (${codeCourt(s)})</span></div></div>`;
+    <div class="fp-pied"><span>Une case par balle, dans l'ordre. Rien à additionner : l'appli calcule.</span><span>Ressaisie : scanner le code, ou Entraînement › À faire › À ressaisir (${codeCourt(s)})</span></div></div>`;
 }
 function vueFeuille() {
   const s = etat.feuille;
   if (!s) return `<div class="en-bloc en-vide"><p><b>Aucune feuille à imprimer.</b></p><button type="button" class="btn plein" data-vue="catalogue">Ouvrir le catalogue</button></div>`;
-  return `<div class="en-noprint en-bloc en-barre-compo"><span><b>Feuille prête.</b> Elle est rangée dans l'onglet Séance, rubrique « À ressaisir ». Après la séance, scanne le code ou ouvre-la depuis cet onglet.</span>
+  return `<div class="en-noprint en-bloc en-barre-compo"><span><b>Feuille prête.</b> Elle est rangée dans l'onglet « À faire », rubrique « À ressaisir ». Après la séance, scanne le code ou ouvre-la depuis cet onglet.</span>
       <span class="en-outils" style="margin:0"><button type="button" class="btn plein" data-imprimer-maintenant>Imprimer</button><button type="button" class="btn" data-vue="seance">Fermer</button></span></div>
     <div class="fp-defile">${feuilleA4(s)}</div>`;
 }
@@ -483,7 +493,7 @@ function ouvrirSeance(x) {
   return true;
 }
 
-// ------------------------------------------------------------------ à faire (onglet Séance) : séances à reprendre, feuilles à ressaisir
+// ------------------------------------------------------------------ onglet « À faire » (vue « seance ») : séances à reprendre, feuilles à ressaisir
 const parDate = (a, b) => (b.jour + (b.modifie_le || "")).localeCompare(a.jour + (a.modifie_le || ""));
 const aFaire = () => etat.seances.filter((x) => !x.terminee && x.id !== etat.seance?.id).sort(parDate);
 const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -492,10 +502,27 @@ function vueAFaire() {
   const bloc = (titre, note, L, cls = "") => (L.length ? `<section class="en-bloc ${cls}"><div class="en-feuille-tete"><h3>${titre}</h3><span>${note}</span></div><div class="en-hist">${L.join("")}</div></section>` : "");
   return bloc("À reprendre", "séances commencées, pas terminées", autres.map((s) => `<div class="en-hist-ligne"><span class="en-date">${fmtDate(s.jour)}</span>
       <span class="en-quoi">${esc(s.titre)}<small>${pl(s.exercices.filter((id) => s.scores?.[id]?.fini).length, "exercice")} fait${s.exercices.filter((id) => s.scores?.[id]?.fini).length > 1 ? "s" : ""} sur ${s.exercices.length}</small></span>
-      <span class="en-outils"><button type="button" class="btn plein" data-ouvrir="${s.id}">Reprendre</button></span></div>`))
+      <span class="en-outils"><button type="button" class="btn" data-apercu="${s.id}">Voir</button><button type="button" class="btn plein" data-ouvrir="${s.id}">Reprendre</button></span></div>`))
     + bloc("À ressaisir", "feuilles imprimées, pas encore recopiées", papiers.map((s) => `<div class="en-hist-ligne"><span class="en-date">${codeCourt(s)}</span>
       <span class="en-quoi">${esc(s.titre)}<small>imprimée le ${fmtDate(s.cree_le ? s.cree_le.slice(0, 10) : s.jour)} · ${pl(s.exercices.length, "exercice")}</small></span>
-      <span class="en-outils"><button type="button" class="btn" data-reimprimer="${s.id}">Réimprimer</button><button type="button" class="btn plein" data-ouvrir="${s.id}">Ressaisir</button></span></div>`), "en-a-ressaisir");
+      <span class="en-outils"><button type="button" class="btn" data-apercu="${s.id}">Voir</button><button type="button" class="btn" data-reimprimer="${s.id}">Réimprimer</button><button type="button" class="btn plein" data-ouvrir="${s.id}">Ressaisir</button></span></div>`), "en-a-ressaisir");
+}
+
+// contenu d'une séance à faire, sans la démarrer
+function vueApercu(x) {
+  const E = x.exercices.map(exo).filter(Boolean), papier = aRessaisir(x), perdus = x.exercices.length - E.length;
+  return `<div class="en-outils" style="margin:0"><button type="button" class="btn" data-vue="seance">← À faire</button></div>
+    <div class="en-feuille-tete"><h2>${esc(x.titre)}</h2><span>${pl(x.exercices.length, "exercice")} · ${dureeTxt(E.reduce((a, e) => a + e.min, 0))} · ${E.reduce((a, e) => a + nbBalles(e), 0)} balles</span></div>
+    ${E.map((e, i) => `<section class="en-bloc"><div class="en-feuille-tete"><h3><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${i + 1}. ${esc(e.titre)}</h3><span>${x.scores?.[e.id]?.fini ? "fait" : e.duree}</span></div>
+      <p class="en-note" style="margin:0 0 8px">${esc(resumeGeste(e))}${e.resume ? `<br>${esc(e.resume)}` : ""}</p>${aideHtml(e)}</section>`).join("")}
+    ${perdus ? `<p class="en-note">${pl(perdus, "exercice")} retiré${perdus > 1 ? "s" : ""} du catalogue.</p>` : ""}
+    <div class="en-outils">${papier ? `<button type="button" class="btn" data-reimprimer="${x.id}">Réimprimer</button>` : ""}<button type="button" class="btn plein" data-ouvrir="${x.id}">${papier ? "Ressaisir" : "Reprendre"}</button></div>`;
+}
+// refaire une séance terminée : une nouvelle séance avec les mêmes exercices, l'ancienne garde ses résultats
+function blocRefaire() {
+  const x = etat.confirmer?.type === "refaire" && etat.seances.find((y) => y.id === etat.confirmer.id); if (!x) return "";
+  return `<div class="en-bloc en-a-ressaisir"><p style="margin:0"><b>Refaire « ${esc(x.titre)} » :</b> les mêmes exercices, dans une nouvelle séance.</p>
+    <div class="en-outils"><button type="button" class="btn plein" data-refaire-ici="${x.id}">Sur l'écran</button><button type="button" class="btn" data-refaire-papier="${x.id}">Imprimer une feuille</button><button type="button" class="lien" data-confirmer-non>Annuler</button></div></div>`;
 }
 
 // ------------------------------------------------------------------ historique : ce qui est terminé (progrès par exercice, séances, bilan en lecture seule)
@@ -506,7 +533,7 @@ function sensDe(e, p) {
   return e.type !== "mesure" && !["points", "reussite", "match"].includes(e.score) && /^médiane/.test(p.txt) ? -1 : 1;
 }
 function valTxt(e, p) {
-  if (e.type === "spirale") return `${pl(p.val, "série")} ratée${p.val > 1 ? "s" : ""}`;
+  if (e.type === "spirale") return `${pl(p.val, "série")} ratée${p.val > 1 ? "s" : ""}${p.val >= 10 ? " sur 10" : ""}`;
   if (e.type === "mesure") return `${fr(p.val)} ${e.unite || ""}`.trim();
   if (e.score === "points") return pl(p.val, "point");
   if (e.score === "coups") return `${p.val} coups`;
@@ -536,22 +563,22 @@ function listesHistorique() {
   if (!E.length && !S.length) return `<div class="en-bloc en-vide"><p><b>Aucun résultat.</b></p><p class="meta">Change la recherche ou le secteur.</p></div>`;
   return (E.length ? `<section class="en-bloc"><div class="en-feuille-tete"><h3>Mes progrès</h3><span>dernière fois comparée aux 3 précédentes</span></div><div class="en-hist">${E.map(({ e, n, der, sens, V, record, t }) => `<div class="en-hist-ligne en-prog">
       <span class="en-date"><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${esc(e.secteur)}</span>
-      <span class="en-quoi">${esc(e.titre)}<small>${n} fois · dernière le ${fmtDate(der.jour)}${sens ? ` · ${sens > 0 ? "plus haut" : "plus bas"}, c'est mieux` : ""}</small></span>
-      <span class="en-chif"><b>${sens ? esc(valTxt(e, der.p)) : esc(der.p.txt)}</b>${pastille(der.p.niv)}${sens ? `<small>record : ${esc(valTxt(e, record.p))}</small>` : ""}</span>
+      <span class="en-quoi">${esc(e.titre)}<small>${n > 1 ? `${n} fois · dernière le` : "fait le"} ${fmtDate(der.jour)}${n > 1 && sens ? ` · ${sens > 0 ? "plus haut" : "plus bas"}, c'est mieux` : ""}${n === 1 && sens ? " · refais-le pour voir ta progression" : ""}</small></span>
+      <span class="en-chif"><b>${sens ? esc(valTxt(e, der.p)) : esc(der.p.txt)}</b>${pastille(der.p.niv)}${sens && V.length > 1 ? `<small>record : ${esc(valTxt(e, record.p))}</small>` : ""}</span>
       ${sens ? `<span class="en-tend ${t[0]}" title="${esc(V.slice(-5).map((x) => fmtDate(x.jour) + " : " + valTxt(e, x.p)).join("\n"))}">${t[1]}</span>` : "<span></span>"}</div>`).join("")}</div></section>` : "")
     + (S.length ? `<section class="en-bloc"><div class="en-feuille-tete"><h3>Séances terminées</h3><span>${S.length}</span></div><div class="en-hist">${S.map((s) => `<div class="en-hist-ligne"><span class="en-date">${fmtDate(s.jour)}</span>
       <span class="en-quoi">${esc(s.titre)}${s.conditions?.papier ? ` <span class="en-brouillon en-coach">feuille</span>` : ""}${s.exercices.map((id) => { const p = s.scores?.[id]?.fini && s.scores[id].principal; return p ? `<small>${esc(exo(id)?.titre || "exercice retiré")} : ${esc(p.txt)} ${pastille(p.niv)}</small>` : ""; }).join("")}</span>
-      <span class="en-outils"><button type="button" class="btn" data-bilan="${s.id}">Voir</button></span></div>`).join("")}</div></section>` : "");
+      <span class="en-outils"><button type="button" class="btn" data-bilan="${s.id}">Voir</button><button type="button" class="btn" data-refaire="${s.id}">Refaire</button></span></div>`).join("")}</div></section>` : "");
 }
 function vueHistorique() {
   if (etat.bilan) return vueBilanSeul(etat.bilan);
   const n = aFaire().length + (etat.seance && !etat.seance.terminee ? 1 : 0);
-  const rappel = n ? `<button type="button" class="en-resume-cond" data-vue="seance">${pl(n, "séance")} à faire ou à ressaisir<span>voir dans Séance</span></button>` : "";
+  const rappel = n ? `<button type="button" class="en-resume-cond" data-vue="seance">${pl(n, "séance")} pas encore terminée${n > 1 ? "s" : ""}<span>voir dans « À faire »</span></button>` : "";
   const T = etat.seances.filter((s) => s.terminee || s.exercices.some((id) => s.scores?.[id]?.fini));
   if (!T.length) return `<h2>Historique</h2>${rappel}<div class="en-bloc en-vide"><p><b>Aucune séance terminée pour l'instant.</b></p><p class="meta">Dès ta première séance terminée, tu verras ici tes scores, ton niveau et tes progrès.</p>${n ? "" : `<button type="button" class="btn plein" data-vue="catalogue">Ouvrir le catalogue</button>`}</div>`;
   const F = [...new Set(T.flatMap(secteursDe))];
   if (!F.includes(etat.histSecteur)) etat.histSecteur = "";
-  return `<h2>Historique</h2>${rappel}
+  return `<h2>Historique</h2>${blocRefaire()}${rappel}
     <input type="search" class="en-cherche" id="en-hist-cherche" placeholder="Chercher un exercice ou une séance" aria-label="Chercher un exercice ou une séance" value="${esc(etat.histCherche)}">
     <div class="en-puces" role="group" aria-label="Filtrer par secteur">${["", ...F].map((x) => `<button type="button" class="en-puce" aria-pressed="${etat.histSecteur === x}" data-hist-secteur="${esc(x)}">${esc(x || "Tout")}</button>`).join("")}</div>
     <div class="en-hist-listes" id="en-hist-listes">${listesHistorique()}</div>`;
@@ -561,11 +588,12 @@ function vueBilanSeul(x) {
   const connus = x.exercices.filter(exo), perdus = x.exercices.filter((id) => !exo(id));
   const conds = Object.entries(x.conditions || {}).map(([k, v]) => CONDITIONS[k]?.L.find(([y]) => y === v)).filter(Boolean).map((y) => y[1]);
   return `<div class="en-outils" style="margin:0"><button type="button" class="btn" data-vue="historique">← Historique</button></div>
+    ${etat.fini ? `<div class="en-bloc en-barre-compo" role="status"><span><b>✓ Séance terminée et enregistrée.</b> Tu la retrouves dans Historique, et elle compte dans « Mes progrès ».</span></div>` : ""}${blocRefaire()}
     <div class="en-feuille-tete"><h2>${esc(x.titre)}</h2><span>${[fmtDate(x.jour), ...conds].map(esc).join(" · ")}</span></div>
     ${vueBilan({ ...x, exercices: connus, resultats: completer(x) })}
     ${perdus.length ? `<section class="en-bloc"><p class="en-note" style="margin:0">Exercice retiré du catalogue${perdus.map((id) => (x.scores?.[id]?.principal ? ` · ${esc(x.scores[id].principal.txt)}` : "")).join("")}</p></section>` : ""}
     ${x.note ? `<section class="en-bloc"><h3>Note</h3><p>${esc(x.note)}</p></section>` : ""}
-    ${perdus.length ? "" : `<div class="en-outils"><button type="button" class="btn" data-ouvrir="${x.id}">Corriger</button></div>`}`;
+    <div class="en-outils">${connus.length ? `<button type="button" class="btn plein" data-refaire="${x.id}">Refaire</button>` : ""}${perdus.length ? "" : `<button type="button" class="btn" data-ouvrir="${x.id}">Corriger</button>`}</div>`;
 }
 
 // ------------------------------------------------------------------ écrire un exercice (coach, admin)
@@ -687,7 +715,7 @@ function edDepuisExo(e) {
 }
 
 // ------------------------------------------------------------------ navigation et événements
-function aller(vue, bilan = null) { etat.vue = vue; etat.bilan = bilan; etat.confirmer = null; if (location.hash.slice(1) !== vue) history.replaceState(null, "", "#" + vue); rendre(); window.scrollTo(0, 0); }
+function aller(vue, bilan = null, fini = false) { etat.vue = vue; etat.bilan = bilan; etat.fini = fini; etat.apercu = null; etat.confirmer = null; if (location.hash.slice(1) !== vue) history.replaceState(null, "", "#" + vue); rendre(); window.scrollTo(0, 0); }
 function lancer(titre, ids, modele) {
   envoyerAvantChange();
   etat.seance = nouvelleSeance(titre, ids, modele); garder(); aller("seance");
@@ -720,6 +748,14 @@ document.addEventListener("click", async (ev) => {
   if (d.confirmerOui != null && etat.confirmer?.nouv) { await envoyer(); return lancer(...etat.confirmer.nouv); }
   if (d.confirmerNon != null) { etat.confirmer = null; return rendre(); }
   if (d.histSecteur != null) { etat.histSecteur = d.histSecteur; return rendre(); }
+  if (d.apercu) { const x = etat.seances.find((y) => y.id === d.apercu); if (x) { aller("seance"); etat.apercu = x; rendre(); } return; }
+  if (d.refaire) { etat.confirmer = { type: "refaire", id: d.refaire }; rendre(); window.scrollTo(0, 0); return; }
+  if (d.refaireIci || d.refairePapier) {
+    const x = etat.seances.find((y) => y.id === (d.refaireIci || d.refairePapier)), ids = x ? x.exercices.filter(exo) : [];
+    if (!ids.length) { signaler("Les exercices de cette séance n'existent plus dans le catalogue."); return; }
+    if (d.refairePapier) return preparerFeuille(x.titre, ids, x.modele);
+    if (await rangee()) lancer(x.titre, ids, x.modele); return;
+  }
   if (d.bilan) { const x = etat.seances.find((y) => y.id === d.bilan); if (x) aller("historique", x); return; }
   if (d.ouvrir) {
     if (s?.id === d.ouvrir) return aller("seance");
@@ -763,7 +799,7 @@ document.addEventListener("click", async (ev) => {
   if (d.fermerSeance != null || d.cloturer != null) {
     if (!(await rangee())) return rendre();
     const x = s.terminee ? etat.seances.find((y) => y.id === s.id) : null;
-    etat.seance = null; lsSet(cleLocale(), ""); return x ? aller("historique", x) : aller("seance");
+    etat.seance = null; lsSet(cleLocale(), ""); return x ? aller("historique", x, true) : aller("seance");
   }
   if (d.supprimer != null) { etat.confirmer = { type: "supprimer" }; return rendre(); }
   if (d.supprimerOui != null) {
@@ -818,7 +854,8 @@ async function entrer() {
   rendreCompte();
   await charger();
   const loc = jsonLs(cleLocale());
-  if (loc?.id && loc.exercices?.every((i) => exo(i))) { etat.seance = loc; if (!etat.seances.some((x) => x.id === loc.id) || loc.local) envoyer(); }
+  if (loc?.id && loc.exercices?.every((i) => exo(i))) { etat.seance = loc; if (!etat.seances.some((x) => x.id === loc.id) || loc.local) envoyer();
+    if (loc.terminee && await rangee()) { etat.seance = null; lsSet(cleLocale(), ""); } }
   if (ressaisirDepuisLien()) return;
   const v = location.hash.slice(1);
   aller(VUES.includes(v) && v !== "feuille" && (v !== "ecrire" || ecrivain()) ? v : etat.seance ? "seance" : "catalogue");
