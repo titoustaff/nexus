@@ -8,7 +8,7 @@
 
 const etat = { parties: [], noms: new Map(), ouverts: new Set(), focus: null, cadre: false, vue: "", periode: "12m", contextes: new Set(["entrainement", "libre", "rencontre", "competition", "tournoi"]) };
 const $ = (id) => document.getElementById(id);
-const JOUR = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+const JOUR = AUJ;   // date du jour en heure locale (commun, jourLocal)
 // contextes, du plus calme au plus exigeant (niveau de pression)
 const CONTEXTES = [["entrainement", "Entraînement"], ["libre", "Partie libre"], ["rencontre", "Rencontre"], ["competition", "Hors Mérite"], ["tournoi", "Tournoi ffgolf"]];
 const LIB_CTX = Object.fromEntries(CONTEXTES);
