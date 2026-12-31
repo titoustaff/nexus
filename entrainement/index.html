@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="../commun/v1/charte.css">
-  <link rel="stylesheet" href="style.css?v=1798717442">
+  <link rel="stylesheet" href="style.css?v=1798727117">
 </head>
 <body class="verrou">
   <script>try { if (localStorage.getItem("gn-auth")) document.body.classList.add("reprise"); } catch { /* */ } if (/(^|[#&])cadre=1/.test(location.hash)) document.body.classList.add("cadre");</script>   <!-- déjà connecté : écran de chargement (charte.css, nexus.js) -->
@@ -72,6 +72,7 @@
         <button type="button" data-vue="seance">À faire<span id="vue-seance-nb"></span></button>
         <button type="button" data-vue="historique">Historique</button>
         <button type="button" data-vue="ecrire" id="vue-ecrire" hidden>Écrire un exercice</button>
+        <button type="button" data-vue="suivi" id="vue-suivi" hidden>Suivi</button>
         <a class="vers-module" href="aide.html" title="Notice d'Entraînement">? Aide</a>
       </nav>
       <div class="b-compte" id="b-compte" aria-live="polite"></div>
@@ -88,7 +89,8 @@
   <script src="../commun/v1/nexus.js"></script>
   <script src="../commun/v1/lanceur.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>   <!-- code QR de la feuille imprimée (ressaisie) -->
-  <script src="exercices.js?v=1798717442"></script>
-  <script src="app.js?v=1798717442"></script>
+  <script src="exercices.js?v=1798727117"></script>
+  <script src="dons.js?v=1798727117"></script>
+  <script src="app.js?v=1798727117"></script>
 </body>
 </html>

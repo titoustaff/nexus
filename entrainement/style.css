@@ -227,6 +227,24 @@ details.en-aide ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 
 .fp-g .fp-note { min-width: 40mm; }
 .fp-zone { margin-bottom: 4px; }
 .fp-pied { margin-top: 10px; padding-top: 5px; border-top: 1px solid #9aa59f; color: #5d6a63; font-size: 9px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+/* séances données par le coach (31/12/2026) */
+.en-dons { border-left: 5px solid var(--vert-2); }
+.en-quand { font-size: 12.5px; font-weight: 700; color: var(--vert-2); }
+.en-tard { color: var(--en-rouge) !important; font-weight: 700; }
+.en-hist-ligne .en-quoi small.en-mot { color: var(--texte); }
+.en-pale { opacity: .75; }
+.en-don-non { padding: 8px 0; }
+.en-jous { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 10px; max-height: 340px; overflow-y: auto; }
+.en-jou { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.en-jou input { width: 18px; height: 18px; flex: none; accent-color: var(--vert); }
+.en-jou small { display: block; color: var(--doux); font-weight: 500; font-size: 12px; }
+.en-hist-ligne.en-suivi { grid-template-columns: 112px minmax(0, 1fr) auto; }
+.en-etat { justify-self: start; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; background: var(--fond); color: var(--doux); white-space: nowrap; }
+.en-e-faite { background: var(--sauge-pale); color: var(--vert); }
+.en-e-retard { background: color-mix(in srgb, var(--en-rouge) 14%, var(--carte)); color: var(--en-rouge); }
+.en-e-refus, .en-e-cours { background: var(--en-or-pale); color: var(--texte); }
+@media (max-width: 640px) { .en-hist-ligne.en-suivi { grid-template-columns: minmax(0, 1fr); } }
+
 @media print {
   @page { size: A4; margin: 8mm; }
   body { background: #fff !important; }

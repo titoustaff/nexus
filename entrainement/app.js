@@ -9,7 +9,7 @@
 const $ = (id) => document.getElementById(id);
 const etat = { vue: "", filtre: "tout", seance: null, seances: [], envoi: "ok", minuteur: null, confirmer: null, compo: null, feuille: null, ed: null, bilan: null, fini: false, apercu: null, histSecteur: "", histCherche: "" };
 let PERSO = [];   // exercices écrits par le coach (sa fiche), préparés comme ceux du catalogue
-const exo = (id) => EXERCICES.find((e) => e.id === id) || PERSO.find((e) => e.id === id);
+const exo = (id) => EXERCICES.find((e) => e.id === id) || PERSO.find((e) => e.id === id) || DONNES.find((e) => e.id === id);
 const tousExos = () => [...EXERCICES, ...PERSO];
 const fr = (x, d = 1) => (x == null || Number.isNaN(x) ? "—" : (Math.round(x * 10 ** d) / 10 ** d).toLocaleString("fr-FR"));
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : null);
@@ -127,12 +127,12 @@ function resumer(s) {
 // ------------------------------------------------------------------ séance en cours : navigateur d'abord, base ensuite
 const cleLocale = () => `gn-entrainement-${Compte.moi?.id || "anon"}`;
 const cleCompo = () => `gn-entrainement-compo-${Compte.moi?.id || "anon"}`;
-function nouvelleSeance(titre, ids, modele = null) {
+function nouvelleSeance(titre, ids, modele = null, don = null) {
   const cond = {}, E = ids.map(exo);
   if (E.some((e) => e.conds.includes("s"))) cond.s = /^f/i.test(Compte.fiche.sexe || "") ? "F" : "G";   // distances selon ta fiche
   const ix = parseFloat(String(Compte.fiche.index ?? "").replace(",", "."));
   if (E.some((e) => e.conds.includes("i")) && !Number.isNaN(ix)) cond.i = indexVersNiveau(ix);          // taille de la cible selon ton index
-  return { id: uuid(), jour: AUJ, titre: titre.slice(0, 120), modele, exercices: ids, conditions: cond, resultats: Object.fromEntries(ids.map((id) => [id, vide(exo(id))])),
+  return { ...(don ? { don_id: don } : {}), id: uuid(), jour: AUJ, titre: titre.slice(0, 120), modele, exercices: ids, conditions: cond, resultats: Object.fromEntries(ids.map((id) => [id, vide(exo(id))])),
     terminee: false, note: "", cur: ids[0], condOuvert: true, local: true };
 }
 const vide = (e) => (e.type === "grille" ? { L: Array(e.tours * nlg(e)).fill(null), k: 0, radar: false } : { L: [] });
@@ -141,7 +141,7 @@ function garder() {
   lsSet(cleLocale(), JSON.stringify(s));
   etat.envoi = "attente"; clearTimeout(etat.minuteur); etat.minuteur = setTimeout(envoyer, 1200);
 }
-const ligneDe = (s) => ({ id: s.id, user_id: Compte.moi.id, jour: s.jour, titre: s.titre, modele: s.modele, exercices: s.exercices, conditions: s.conditions,
+const ligneDe = (s) => ({ ...(s.don_id ? { don_id: s.don_id } : {}), id: s.id, user_id: Compte.moi.id, jour: s.jour, titre: s.titre, modele: s.modele, exercices: s.exercices, conditions: s.conditions,
   resultats: Object.fromEntries(Object.entries(s.resultats).map(([k, r]) => [k, { L: r.L, radar: r.radar || undefined }])),
   scores: resumer(s), terminee: s.terminee, note: s.note ? s.note.slice(0, 500) : null, modifie_le: new Date().toISOString() });
 async function enregistrer(s) {
@@ -215,16 +215,17 @@ function pave(x) {
 const avecPave = (e, r) => e.type === "mesure" || (e.type === "grille" && e.radar && r.radar && e.lignes[posJ(e, r.k).i].choix !== "drive");
 
 // ------------------------------------------------------------------ écrans
-const VUES = ["catalogue", "composer", "seance", "historique", "ecrire", "feuille"];
+const VUES = ["catalogue", "composer", "seance", "historique", "ecrire", "feuille", "donner", "suivi"];
+const RESERVEES = ["ecrire", "donner", "suivi"];   // coach et administrateur
 function rendre() {
   document.querySelectorAll("#vues [data-vue]").forEach((b) => (b.dataset.vue === etat.vue ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
-  const ec = $("vue-ecrire"); if (ec) ec.hidden = !ecrivain();
-  const af = $("vue-seance-nb"); if (af) { const n = aFaire().length; af.textContent = n ? ` (${n})` : ""; }
+  for (const k of ["vue-ecrire", "vue-suivi"]) { const ec = $(k); if (ec) ec.hidden = !ecrivain(); }
+  const af = $("vue-seance-nb"); if (af) { const n = aFaire().length + donsAFaire().length; af.textContent = n ? ` (${n})` : ""; }
   const nb = $("vue-compo-nb"); if (nb) nb.textContent = etat.compo?.exos.length ? ` (${etat.compo.exos.length})` : "";
   document.body.classList.toggle("en-mode-feuille", etat.vue === "feuille");
   const el = $("ecran");
   el.innerHTML = etat.vue === "catalogue" ? vueCatalogue() : etat.vue === "composer" ? vueComposer() : etat.vue === "historique" ? vueHistorique()
-    : etat.vue === "ecrire" ? vueEcrire() : etat.vue === "feuille" ? vueFeuille() : vueSeance();
+    : etat.vue === "ecrire" ? vueEcrire() : etat.vue === "feuille" ? vueFeuille() : etat.vue === "donner" ? vueDonner() : etat.vue === "suivi" ? (etat.bilan ? vueBilanSeul(etat.bilan, true) : vueSuivi()) : vueSeance();
   const m = $("en-envoi"); if (m) majEnvoi(m);
   if (etat.vue === "ecrire") majApercu();
 }
@@ -256,6 +257,7 @@ function vueCatalogue() {
   const carteSeance = (x, mienne) => `<article class="en-bloc en-fiche"><span class="en-type">${mienne ? "Ma séance" : "Séance type"} · ${x.exos.length} exercices ${badge(x)}</span><h3>${esc(x.titre)}</h3>${x.resume ? `<p>${esc(x.resume)}</p>` : ""}
     <p>${x.exos.map((id) => esc(exo(id)?.titre || "exercice retiré")).join(" · ")}</p>
     <div class="en-bas"><span>${x.duree || dureeTxt(x.exos.filter(exo).reduce((a, id) => a + exo(id).min, 0))}</span><span class="en-outils" style="margin:0">
+      ${ecrivain() ? `<button type="button" class="btn" data-donner-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Donner à…</button>` : ""}
       <button type="button" class="btn" data-imprimer-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Imprimer</button>
       <button type="button" class="btn plein" data-lancer-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Commencer</button></span></div></article>`;
   const carteExo = (e) => `<article class="en-bloc en-fiche"><span class="en-type"><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${esc(e.secteur)} · ${esc(GESTES[e.geste]?.nom || "protocole ffgolf")} ${badge(e)}${e.source === "coach" ? `<span class="en-brouillon en-coach">mon exercice</span>` : ""}</span>
@@ -288,7 +290,7 @@ function vueSeance() {
   const s = etat.seance;
   if (etat.apercu) return vueApercu(etat.apercu);
   if (!s) return `<h2>À faire</h2>${blocSupprimer()}${vueAFaire() || `<div class="en-bloc en-vide"><p><b>Rien à faire pour l'instant.</b></p><p class="meta">Choisis un exercice ou une séance dans le catalogue, ou compose la tienne.</p></div>`}
-    <div class="en-outils"><button type="button" class="btn ${aFaire().length ? "" : "plein"}" data-vue="catalogue">Ouvrir le catalogue</button></div>`;
+    <div class="en-outils"><button type="button" class="btn ${aFaire().length + donsAFaire().length ? "" : "plein"}" data-vue="catalogue">Ouvrir le catalogue</button></div>`;
   const onglets = s.exercices.map((id) => { const e = exo(id), R = calc(e, s.resultats[id]); return `<button type="button" class="en-puce ${R.fini ? "fait" : ""}" aria-pressed="${s.cur === id}" data-exo="${id}">${esc(e.titre)}</button>`; }).join("")
     + (s.exercices.length > 1 ? `<button type="button" class="en-puce" aria-pressed="${s.cur === "bilan"}" data-exo="bilan">Bilan</button>` : "");
   const tete = `<div class="en-feuille-tete"><h2>${esc(s.titre)}</h2><span id="en-envoi" class="en-envoi"></span></div>`;
@@ -380,7 +382,7 @@ function suite(s) {
 function statsGrille(e, R, cond) {
   if (!["points", "dispersion", "reussite"].includes(e.score) || (e.score === "reussite" && e.tours === 1)) return "";
   const barres = e.lignes.map((l, i) => { const L = R.Lg[i], p = pct(L.bon, L.n); return `<div class="en-barre"><span>${esc(titreLigne(l, cond))}</span><i><em style="width:${p ?? 0}%"></em></i><b>${p == null ? "—" : p + " %"}</b></div>`; }).join("");
-  const trois = e.lignes.some((l) => l.choix === "putts") ? e.lignes.map((l, i) => { const L = R.Lg[i], p = pct(L.trois, L.n); return `<div class="en-barre"><span>3 putts à ${l.t}</span><i><em class="en-mal" style="width:${p ?? 0}%"></em></i><b>${p == null ? "—" : p + " %"}</b></div>`; }).join("") : "";
+  const trois = e.lignes.some((l) => l.choix === "putts") ? e.lignes.map((l, i) => { const L = R.Lg[i], p = pct(L.trois, L.n); return `<div class="en-barre"><span>3 putts à ${esc(l.t)}</span><i><em class="en-mal" style="width:${p ?? 0}%"></em></i><b>${p == null ? "—" : p + " %"}</b></div>`; }).join("") : "";
   const d = e.lignes.findIndex((l) => l.choix === "drive"), cotes = d >= 0 && R.Lg[d].n ? `<p class="en-note">Drives ratés : ${R.Lg[d].cotes.g} à gauche, ${R.Lg[d].cotes.d} à droite.</p>` : "";
   const ch = [...new Set(e.lignes.map((l) => CHOIX[l.choix].bon))].join(" · ");
   return `<div class="en-stats"><h4>Réussite : ${esc(ch)}</h4><div class="en-barres">${barres}${trois}</div>${cotes}
@@ -411,7 +413,7 @@ function vueComposer() {
         <ol class="en-liste">${E.map((e, i) => `<li><i class="en-pastille" style="background:${couleur(e.secteur)}"></i><span><b>${esc(e.titre)}</b><small>${esc(resumeGeste(e))} · ${e.duree}</small></span>
           <span class="en-ops"><button type="button" data-compo-haut="${i}" aria-label="Monter">↑</button><button type="button" data-compo-bas="${i}" aria-label="Descendre">↓</button><button type="button" data-compo-retire="${i}" aria-label="Retirer">✕</button></span></li>`).join("")}</ol>
         ${E.length ? `<div class="en-outils"><button type="button" class="btn plein" data-compo-go>Commencer maintenant</button><button type="button" class="btn" data-compo-imprimer>Imprimer la feuille</button>
-          <button type="button" class="btn" data-compo-garder>Garder dans Mes séances</button><button type="button" class="lien" data-compo-vider>Vider</button></div>` : ""}
+          <button type="button" class="btn" data-compo-garder>Garder dans Mes séances</button>${ecrivain() ? `<button type="button" class="btn" data-compo-donner>Donner à…</button>` : ""}<button type="button" class="lien" data-compo-vider>Vider</button></div>` : ""}
       </section>
       <section class="en-bloc en-groupe">
         <h3 style="margin:0">Ajouter un exercice</h3>
@@ -470,8 +472,8 @@ function vueFeuille() {
       <span class="en-outils" style="margin:0"><button type="button" class="btn plein" data-imprimer-maintenant>Imprimer</button><button type="button" class="btn" data-vue="seance">Fermer</button></span></div>
     <div class="fp-defile">${feuilleA4(s)}</div>`;
 }
-async function preparerFeuille(titre, ids, modele) {
-  const s = nouvelleSeance(titre, ids, modele); s.conditions.papier = 1; s.condOuvert = false; delete s.local;
+async function preparerFeuille(titre, ids, modele, don = null) {
+  const s = nouvelleSeance(titre, ids, modele, don); s.conditions.papier = 1; s.condOuvert = false; delete s.local;
   const error = await enregistrer(s);
   if (error) { signaler("Feuille non enregistrée : " + error.message + ". Vérifie le réseau et recommence."); return; }
   etat.feuille = s; aller("feuille");
@@ -495,12 +497,12 @@ function ouvrirSeance(x) {
 
 // ------------------------------------------------------------------ onglet « À faire » (vue « seance ») : séances à reprendre, feuilles à ressaisir
 const parDate = (a, b) => (b.jour + (b.modifie_le || "")).localeCompare(a.jour + (a.modifie_le || ""));
-const aFaire = () => etat.seances.filter((x) => !x.terminee && x.id !== etat.seance?.id).sort(parDate);
+const aFaire = () => etat.seances.filter((x) => !x.terminee && x.id !== etat.seance?.id && !donsAFaire().some((d) => d.id === x.don_id)).sort(parDate);   // celles du coach ont leur propre bloc
 const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 function vueAFaire() {
   const S = aFaire(), papiers = S.filter(aRessaisir), autres = S.filter((x) => !aRessaisir(x));
   const bloc = (titre, note, L, cls = "") => (L.length ? `<section class="en-bloc ${cls}"><div class="en-feuille-tete"><h3>${titre}</h3><span>${note}</span></div><div class="en-hist">${L.join("")}</div></section>` : "");
-  return bloc("À reprendre", "séances commencées, pas terminées", autres.map((s) => `<div class="en-hist-ligne"><span class="en-date">${fmtDate(s.jour)}</span>
+  return vueDonsRecus() + bloc("À reprendre", "séances commencées, pas terminées", autres.map((s) => `<div class="en-hist-ligne"><span class="en-date">${fmtDate(s.jour)}</span>
       <span class="en-quoi">${esc(s.titre)}<small>${pl(s.exercices.filter((id) => s.scores?.[id]?.fini).length, "exercice")} fait${s.exercices.filter((id) => s.scores?.[id]?.fini).length > 1 ? "s" : ""} sur ${s.exercices.length}</small></span>
       <span class="en-outils"><button type="button" class="btn" data-apercu="${s.id}">Voir</button><button type="button" class="btn plein" data-ouvrir="${s.id}">Reprendre</button><button type="button" class="lien" data-suppr="${s.id}">Supprimer</button></span></div>`))
     + bloc("À ressaisir", "feuilles imprimées, pas encore recopiées", papiers.map((s) => `<div class="en-hist-ligne"><span class="en-date">${codeCourt(s)}</span>
@@ -513,16 +515,17 @@ function vueApercu(x) {
   const E = x.exercices.map(exo).filter(Boolean), papier = aRessaisir(x), perdus = x.exercices.length - E.length;
   return `<div class="en-outils" style="margin:0"><button type="button" class="btn" data-vue="seance">← À faire</button></div>${blocSupprimer()}
     <div class="en-feuille-tete"><h2>${esc(x.titre)}</h2><span>${pl(x.exercices.length, "exercice")} · ${dureeTxt(E.reduce((a, e) => a + e.min, 0))} · ${E.reduce((a, e) => a + nbBalles(e), 0)} balles</span></div>
+    ${x.don ? `<div class="en-bloc en-dons"><b>${esc(x.don.coach)}</b> te demande cette séance ${quand(x.don)}${x.don.mot ? `<p class="en-note">« ${esc(x.don.mot)} »</p>` : ""}</div>` : ""}
     ${E.map((e, i) => `<section class="en-bloc"><div class="en-feuille-tete"><h3><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${i + 1}. ${esc(e.titre)}</h3><span>${x.scores?.[e.id]?.fini ? "fait" : e.duree}</span></div>
       <p class="en-note" style="margin:0 0 8px">${esc(resumeGeste(e))}${e.resume ? `<br>${esc(e.resume)}` : ""}</p>${aideHtml(e)}</section>`).join("")}
     ${perdus ? `<p class="en-note">${pl(perdus, "exercice")} retiré${perdus > 1 ? "s" : ""} du catalogue.</p>` : ""}
-    <div class="en-outils">${papier ? `<button type="button" class="btn" data-reimprimer="${x.id}">Réimprimer</button>` : ""}<button type="button" class="btn plein" data-ouvrir="${x.id}">${papier ? "Ressaisir" : "Reprendre"}</button><button type="button" class="lien" data-suppr="${x.id}">Supprimer</button></div>`;
+    ${x.don ? `<div class="en-outils">${seanceDuDon(x.don) ? "" : `<button type="button" class="btn" data-don-imprimer="${x.id}">Imprimer</button><button type="button" class="btn plein" data-don-faire="${x.id}">Commencer</button>`}<button type="button" class="lien" data-don-refus="${x.id}">Je ne peux pas</button></div>` : `<div class="en-outils">${papier ? `<button type="button" class="btn" data-reimprimer="${x.id}">Réimprimer</button>` : ""}<button type="button" class="btn plein" data-ouvrir="${x.id}">${papier ? "Ressaisir" : "Reprendre"}</button><button type="button" class="lien" data-suppr="${x.id}">Supprimer</button></div>`}`;
 }
 // supprimer une séance (À faire, Historique) : toujours confirmé, c'est définitif
 function blocSupprimer() {
   const x = etat.confirmer?.type === "suppr" && etat.seances.find((y) => y.id === etat.confirmer.id); if (!x) return "";
   const saisi = !aRessaisir(x) && Object.values(x.resultats || {}).some((r) => (r.L || []).some((v) => v != null));
-  return `<div class="en-bloc en-a-supprimer" role="alert"><p style="margin:0"><b>Supprimer « ${esc(x.titre)} » du ${fmtDate(x.jour)} ?</b> ${saisi ? "Tout ce qui a été saisi est effacé et sort de « Mes progrès »." : aRessaisir(x) ? "La feuille imprimée ne pourra plus être ressaisie." : "Rien n'y a été saisi."} C'est définitif.</p>
+  return `<div class="en-bloc en-a-supprimer" role="alert"><p style="margin:0"><b>Supprimer « ${esc(x.titre)} » du ${fmtDate(x.jour)} ?</b> ${saisi ? "Tout ce qui a été saisi est effacé et sort de « Mes progrès »." : aRessaisir(x) ? "La feuille imprimée ne pourra plus être ressaisie." : "Rien n'y a été saisi."} C'est définitif.${x.don_id && donRecu(x.don_id)?.recu ? " La demande de ton coach reviendra dans « À faire »." : ""}</p>
     <div class="en-outils"><button type="button" class="btn plein" data-suppr-oui="${x.id}">Supprimer</button><button type="button" class="btn" data-confirmer-non>Garder</button></div></div>`;
 }
 // refaire une séance terminée : une nouvelle séance avec les mêmes exercices, l'ancienne garde ses résultats
@@ -565,7 +568,7 @@ function progres(e) {
 const secteursDe = (s) => [...new Set(s.exercices.map((id) => exo(id)?.secteur).filter(Boolean))];
 function listesHistorique() {
   const f = etat.histSecteur, mots = plier(etat.histCherche).split(" ").filter(Boolean), a = (txt) => { const t = plier(txt); return mots.every((m) => t.includes(m)); };
-  const E = tousExos().filter((e) => (!f || e.secteur === f) && a(e.titre + " " + e.secteur)).map(progres).filter(Boolean);
+  const E = [...tousExos(), ...DONNES].filter((e) => (!f || e.secteur === f) && a(e.titre + " " + e.secteur)).map(progres).filter(Boolean);
   const S = etat.seances.filter((s) => s.terminee && (!f || secteursDe(s).includes(f)) && a([s.titre, fmtDate(s.jour), ...s.exercices.map((id) => exo(id)?.titre || "")].join(" "))).sort(parDate);
   if (!E.length && !S.length) return `<div class="en-bloc en-vide"><p><b>Aucun résultat.</b></p><p class="meta">Change la recherche ou le secteur.</p></div>`;
   return (E.length ? `<section class="en-bloc"><div class="en-feuille-tete"><h3>Mes progrès</h3><span>dernière fois comparée aux 3 précédentes</span></div><div class="en-hist">${E.map(({ e, n, der, sens, V, record, t }) => `<div class="en-hist-ligne en-prog">
@@ -579,7 +582,7 @@ function listesHistorique() {
 }
 function vueHistorique() {
   if (etat.bilan) return vueBilanSeul(etat.bilan);
-  const n = aFaire().length + (etat.seance && !etat.seance.terminee ? 1 : 0);
+  const n = aFaire().length + donsAFaire().length + (etat.seance && !etat.seance.terminee ? 1 : 0);
   const rappel = n ? `<button type="button" class="en-resume-cond" data-vue="seance">${pl(n, "séance")} pas encore terminée${n > 1 ? "s" : ""}<span>voir dans « À faire »</span></button>` : "";
   const T = etat.seances.filter((s) => s.terminee || s.exercices.some((id) => s.scores?.[id]?.fini));
   if (!T.length) return `<h2>Historique</h2>${rappel}<div class="en-bloc en-vide"><p><b>Aucune séance terminée pour l'instant.</b></p><p class="meta">Dès ta première séance terminée, tu verras ici tes scores, ton niveau et tes progrès.</p>${n ? "" : `<button type="button" class="btn plein" data-vue="catalogue">Ouvrir le catalogue</button>`}</div>`;
@@ -591,16 +594,17 @@ function vueHistorique() {
     <div class="en-hist-listes" id="en-hist-listes">${listesHistorique()}</div>`;
 }
 // bilan d'une séance terminée, sans aucune saisie possible ; « Corriger » rouvre la séance dans son onglet
-function vueBilanSeul(x) {
+function vueBilanSeul(x, coach = false) {
   const connus = x.exercices.filter(exo), perdus = x.exercices.filter((id) => !exo(id));
   const conds = Object.entries(x.conditions || {}).map(([k, v]) => CONDITIONS[k]?.L.find(([y]) => y === v)).filter(Boolean).map((y) => y[1]);
-  return `<div class="en-outils" style="margin:0"><button type="button" class="btn" data-vue="historique">← Historique</button></div>
-    ${etat.fini ? `<div class="en-bloc en-barre-compo" role="status"><span><b>✓ Séance terminée et enregistrée.</b> Tu la retrouves dans Historique, et elle compte dans « Mes progrès ».</span></div>` : ""}${blocSupprimer()}${blocRefaire()}
-    <div class="en-feuille-tete"><h2>${esc(x.titre)}</h2><span>${[fmtDate(x.jour), ...conds].map(esc).join(" · ")}</span></div>
+  const don = !coach && x.don_id && donRecu(x.don_id), qui = coach && dn.joueurs.find((j) => j.joueur_id === x.user_id);
+  return `<div class="en-outils" style="margin:0">${coach ? `<button type="button" class="btn" data-dn-fermer>← Retour au suivi</button>` : `<button type="button" class="btn" data-vue="historique">← Historique</button>`}</div>
+    ${etat.fini ? `<div class="en-bloc en-barre-compo" role="status"><span><b>✓ Séance terminée et enregistrée.</b> Tu la retrouves dans Historique, et elle compte dans « Mes progrès ».${don ? ` ${esc(don.coach)} voit ton résultat.` : ""}</span></div>` : ""}${blocSupprimer()}${blocRefaire()}
+    <div class="en-feuille-tete"><h2>${qui ? esc(nomJ(qui)) + " · " : ""}${esc(x.titre)}</h2><span>${[fmtDate(x.jour), ...conds].map(esc).join(" · ")}</span></div>
     ${vueBilan({ ...x, exercices: connus, resultats: completer(x) })}
     ${perdus.length ? `<section class="en-bloc"><p class="en-note" style="margin:0">Exercice retiré du catalogue${perdus.map((id) => (x.scores?.[id]?.principal ? ` · ${esc(x.scores[id].principal.txt)}` : "")).join("")}</p></section>` : ""}
     ${x.note ? `<section class="en-bloc"><h3>Note</h3><p>${esc(x.note)}</p></section>` : ""}
-    <div class="en-outils">${connus.length ? `<button type="button" class="btn plein" data-refaire="${x.id}">Refaire</button>` : ""}${perdus.length ? "" : `<button type="button" class="btn" data-ouvrir="${x.id}">Corriger</button>`}<button type="button" class="lien" data-suppr="${x.id}">Supprimer</button></div>`;
+    ${coach ? "" : `<div class="en-outils">${connus.length ? `<button type="button" class="btn plein" data-refaire="${x.id}">Refaire</button>` : ""}${perdus.length ? "" : `<button type="button" class="btn" data-ouvrir="${x.id}">Corriger</button>`}<button type="button" class="lien" data-suppr="${x.id}">Supprimer</button></div>`}`;
 }
 
 // ------------------------------------------------------------------ écrire un exercice (coach, admin)
@@ -723,15 +727,16 @@ function edDepuisExo(e) {
 
 // ------------------------------------------------------------------ navigation et événements
 function aller(vue, bilan = null, fini = false) { etat.vue = vue; etat.bilan = bilan; etat.fini = fini; etat.apercu = null; etat.confirmer = null; if (location.hash.slice(1) !== vue) history.replaceState(null, "", "#" + vue); rendre(); window.scrollTo(0, 0); }
-function lancer(titre, ids, modele) {
+function lancer(titre, ids, modele, don = null) {
   envoyerAvantChange();
-  etat.seance = nouvelleSeance(titre, ids, modele); garder(); aller("seance");
+  etat.seance = nouvelleSeance(titre, ids, modele, don); garder(); aller("seance");
 }
 async function charger() {
   const { data, error } = await sb.from("entrainement_seances").select("*").eq("user_id", Compte.moi.id).order("jour", { ascending: false }).limit(300);
   if (error) { signaler("Lecture des séances impossible : " + error.message); etat.seances = []; return; }
   etat.seances = data || [];
 }
+
 const seanceDe = (d) => (d.mienne != null ? (Compte.ent().seances || []).find((y) => y.id === (d.lancerSeance || d.imprimerSeance)) : SEANCES_TYPES.find((y) => y.id === (d.lancerSeance || d.imprimerSeance)));
 document.addEventListener("click", async (ev) => {
   const id = ev.target.closest("button")?.id || ev.target.id;
@@ -740,7 +745,9 @@ document.addEventListener("click", async (ev) => {
   if (compte.ouvert && !ev.target.closest("#b-pan")) { compte.ouvert = false; rendreCompte(); }
   const t = ev.target.closest("button"); if (!t || !Compte.moi || t.closest("[inert]")) return;
   const d = t.dataset, s = etat.seance;
+  if (d.vue === "suivi") { dn.ouvert = null; return ouvrirSuivi(); }
   if (d.vue) return aller(d.vue);
+  if (await clicDons(d)) return;
   if (d.filtre) { etat.filtre = d.filtre; return rendre(); }
   if (d.lancerSeance || d.lancerExo) {
     const x = d.lancerSeance ? seanceDe(d) : null; if (d.lancerSeance && !x) return;
@@ -826,6 +833,7 @@ document.addEventListener("click", async (ev) => {
 });
 document.addEventListener("input", (ev) => {
   const id = ev.target.id;
+  if (saisieDons(ev.target)) return;
   if (id === "en-compo-titre") { compo().titre = ev.target.value; garderCompo(); return; }
   if (id === "en-hist-cherche") { etat.histCherche = ev.target.value; $("en-hist-listes").innerHTML = listesHistorique(); return; }
   if (id === "en-note" && etat.seance) { etat.seance.note = ev.target.value; garder(); return; }
@@ -855,7 +863,7 @@ function ressaisirDepuisLien() {
 window.addEventListener("hashchange", () => {
   if (!demarre) return;
   if (ressaisirDepuisLien()) return;
-  const v = location.hash.slice(1); if (VUES.includes(v) && (v !== etat.vue || etat.bilan) && v !== "feuille") aller(v);
+  const v = location.hash.slice(1); if (VUES.includes(v) && (v !== etat.vue || etat.bilan) && v !== "feuille" && (!RESERVEES.includes(v) || ecrivain())) v === "suivi" ? ouvrirSuivi() : aller(v);
 });
 
 let demarre = false;
@@ -868,13 +876,14 @@ async function entrer() {
   etat.compo = jsonLs(cleCompo());
   document.body.classList.remove("verrou");
   rendreCompte();
-  await charger();
+  await Promise.all([charger(), chargerDons()]);
   const loc = jsonLs(cleLocale());
   if (loc?.id && loc.exercices?.every((i) => exo(i))) { etat.seance = loc; if (!etat.seances.some((x) => x.id === loc.id) || loc.local) envoyer();
     if (loc.terminee && await rangee()) { etat.seance = null; lsSet(cleLocale(), ""); } }
   if (ressaisirDepuisLien()) return;
   const v = location.hash.slice(1);
-  aller(VUES.includes(v) && v !== "feuille" && (v !== "ecrire" || ecrivain()) ? v : etat.seance ? "seance" : "catalogue");
+  if (v === "suivi" && ecrivain()) return ouvrirSuivi();
+  aller(VUES.includes(v) && v !== "feuille" && (!RESERVEES.includes(v) || ecrivain()) ? v : etat.seance ? "seance" : "catalogue");
 }
 nexusBrancherAccueil();
 if (sb) nexusDemarrer(entrer);
