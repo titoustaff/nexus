@@ -147,6 +147,8 @@
   @media (prefers-reduced-motion: reduce) { .flux { animation: none; } .balle { display: none; } }
 
   footer { text-align: center; color: var(--doux); font-size: .8rem; padding: 20px 16px 28px; }
+  a.fct { color: inherit; text-decoration: none; }
+  a.fct:hover, a.fct:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
   footer a { color: var(--vert-2); }
 </style>
 </head>
@@ -174,7 +176,7 @@
     </section>
   </main>
 
-  <footer>Saison, Club, Carte et Stats sont ouverts, les autres arrivent. · <a href="saison/#v=rgpd">Tes données personnelles</a></footer>
+  <footer>Saison, Carte, Stats, Entraînement et Club sont ouverts. Rencontres arrive. · <a href="saison/#v=rgpd">Tes données personnelles</a></footer>
 
 <script>
   const ICONES = {
@@ -193,8 +195,8 @@
       f: ["Score trou par trou", "Putts", "Fairways", "GIR", "Sans réseau", "Lien en direct"] },
     { id: "stats", nom: "Stats", verbe: "Analyser", c: "#6d28d9", url: "stats/", a: 90, cote: "bas", coin: [935, 705],
       f: ["Par tour", "Par tournoi", "Secteurs de jeu", "Évolution", "Comparé à ta moyenne"] },
-    { id: "entrainement", nom: "Entraînement", verbe: "Progresser", c: "#b45309", a: 180, cote: "gauche", coin: [165, 705],
-      f: ["Séances", "Exercices mesurés", "Putting", "Objectifs", "Suivi du coach"] },
+    { id: "entrainement", nom: "Entraînement", verbe: "Progresser", c: "#b45309", url: "entrainement/", a: 180, cote: "gauche", coin: [165, 705],
+      f: ["Exercices mesurés", "Séances", "Feuille à imprimer", "Niveau ffgolf", "Mes progrès"] },
   ];
   const CLUB = { nom: "Club", url: "club/", role: ["Équipes", "Calendrier d'équipe", "Suivi des joueurs", "Invitations"] };
 
@@ -222,7 +224,7 @@
     const style = `style="--a:${a}deg;--c:${m.c}"`;
     scene.insertAdjacentHTML("beforeend",
       `${ouvrant(m, "module " + m.cote, style)}<div class="pastille">${ICONES[m.id]}</div><div><b>${esc(m.nom)}</b><i>${esc(m.verbe)}</i>${etat(m)}</div>${fermant(m)}` +
-      `<div class="fct" style="--x:${cx}px;--y:${cy}px;--c:${m.c}"><h3><b>${esc(m.nom)}</b> · ${esc(m.verbe)}</h3><div>${m.f.map((x) => `<span>${esc(x)}</span>`).join("")}</div></div>`);
+      `${ouvrant(m, "fct", `style="--x:${cx}px;--y:${cy}px;--c:${m.c}"`)}<h3><b>${esc(m.nom)}</b> · ${esc(m.verbe)}</h3><div>${m.f.map((x) => `<span>${esc(x)}</span>`).join("")}</div>${fermant(m)}`);
   });
   // une balle qui fait le tour de la boucle
   d += `<path id="tour" d="M${CX} ${CY - R} A${R} ${R} 0 1 1 ${CX} ${CY + R} A${R} ${R} 0 1 1 ${CX} ${CY - R}" fill="none"/>`;
