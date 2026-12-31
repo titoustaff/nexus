@@ -248,7 +248,26 @@ function filtres() {
   for (const s of [...new Set(tousExos().map((e) => e.secteur))]) F.push([s, s]);
   return F;
 }
+const blocRemplacer = () => (etat.confirmer?.type === "remplacer" ? `<div class="en-bloc"><p><b>Une séance est en cours (${esc(etat.seance.titre)}).</b> Elle reste dans l'onglet « À faire », tu pourras la reprendre.</p>
+      <div class="en-outils"><button type="button" class="btn plein" data-confirmer-oui>Commencer la nouvelle</button><button type="button" class="btn" data-confirmer-non>Garder la séance en cours</button></div></div>` : "");
+// lire avant de faire : la fiche d'un exercice ou d'une séance, sans rien démarrer (etat.fiche = { exo } ou { seance, mienne })
+function vueFiche(f) {
+  const x = f.seance && (f.mienne ? Compte.ent().seances || [] : SEANCES_TYPES).find((y) => y.id === f.seance), E = (x ? x.exos : [f.exo]).map(exo).filter(Boolean);
+  if (!E.length) return `<div class="en-outils" style="margin:0"><button type="button" class="btn" data-fiche-fermer>← Catalogue</button></div><p class="en-note">Exercice retiré du catalogue.</p>`;
+  const e = E[0], dans = !x && etat.compo?.exos.includes(e.id), m = x && f.mienne ? "data-mienne" : "";
+  const situations = (y) => (y.type === "grille" && y.lignes.length > 1 ? `<h4>${pl(nlg(y), libUnite(y).toLowerCase())}${y.tours > 1 ? `, ${y.tours} balles chacune` : ""}</h4><ol>${y.lignes.map((l) => `<li>${esc(l.t)}${l.tF ? ` <span class="meta">(filles : ${esc(l.tF)})</span>` : ""}</li>`).join("")}</ol>` : "");
+  const lecture = (y) => `<p class="en-note" style="margin:0 0 8px">${esc(resumeGeste(y))}${y.resume ? `<br>${esc(y.resume)}` : ""}</p>
+      ${y.aide.length ? `<h4>Comment se passe l'exercice ?</h4><ul>${y.aide.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${situations(y)}`;
+  const outils = x ? `${ecrivain() ? `<button type="button" class="btn" data-donner-seance="${x.id}" ${m}>Donner à…</button>` : ""}<button type="button" class="btn" data-imprimer-seance="${x.id}" ${m}>Imprimer</button><button type="button" class="btn plein" data-lancer-seance="${x.id}" ${m}>Commencer</button>`
+    : `<button type="button" class="btn" data-compo-ajout="${e.id}" ${dans ? "disabled" : ""}>${dans ? "Dans la séance" : "+ Séance"}</button><button type="button" class="btn plein" data-lancer-exo="${e.id}">Faire seul</button>`;
+  return `<div class="en-outils" style="margin:0"><button type="button" class="btn" data-fiche-fermer>← Catalogue</button></div>${barreCompo()}${blocRemplacer()}
+    <div class="en-feuille-tete"><h2>${esc(x ? x.titre : e.titre)} ${badge(x || e)}</h2><span>${x ? `${pl(E.length, "exercice")} · ` : ""}${x ? x.duree || dureeTxt(E.reduce((a, y) => a + y.min, 0)) : e.duree} · ${E.some((y) => y.type === "mesure") && !x ? `${nbBalles(e)} mesures` : `${E.reduce((a, y) => a + nbBalles(y), 0)} balles`}</span></div>
+    ${x?.resume ? `<p>${esc(x.resume)}</p>` : ""}
+    ${E.map((y, i) => `<section class="en-bloc en-lire">${x ? `<div class="en-feuille-tete"><h3><i class="en-pastille" style="background:${couleur(y.secteur)}"></i>${i + 1}. ${esc(y.titre)}</h3><span>${y.duree}</span></div>` : ""}${lecture(y)}</section>`).join("")}
+    <div class="en-outils">${outils}</div>`;
+}
 function vueCatalogue() {
+  if (etat.fiche) return vueFiche(etat.fiche);
   const f = etat.filtre, mes = Compte.ent().seances || [];
   const seances = f === "tout" || f === "seances" ? SEANCES_TYPES : [];
   const miennes = f === "tout" || f === "miennes" ? mes : [];
@@ -257,19 +276,20 @@ function vueCatalogue() {
   const carteSeance = (x, mienne) => `<article class="en-bloc en-fiche"><span class="en-type">${mienne ? "Ma séance" : "Séance type"} · ${x.exos.length} exercices ${badge(x)}</span><h3>${esc(x.titre)}</h3>${x.resume ? `<p>${esc(x.resume)}</p>` : ""}
     <p>${x.exos.map((id) => esc(exo(id)?.titre || "exercice retiré")).join(" · ")}</p>
     <div class="en-bas"><span>${x.duree || dureeTxt(x.exos.filter(exo).reduce((a, id) => a + exo(id).min, 0))}</span><span class="en-outils" style="margin:0">
+      <button type="button" class="btn" data-lire-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Voir</button>
       ${ecrivain() ? `<button type="button" class="btn" data-donner-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Donner à…</button>` : ""}
       <button type="button" class="btn" data-imprimer-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Imprimer</button>
       <button type="button" class="btn plein" data-lancer-seance="${x.id}" ${mienne ? "data-mienne" : ""}>Commencer</button></span></div></article>`;
   const carteExo = (e) => `<article class="en-bloc en-fiche"><span class="en-type"><i class="en-pastille" style="background:${couleur(e.secteur)}"></i>${esc(e.secteur)} · ${esc(GESTES[e.geste]?.nom || "protocole ffgolf")} ${badge(e)}${e.source === "coach" ? `<span class="en-brouillon en-coach">mon exercice</span>` : ""}</span>
     <h3>${esc(e.titre)}</h3><p>${esc(e.resume || "")}</p>
     <div class="en-bas"><span>${e.duree}</span><span class="en-outils" style="margin:0">
+      <button type="button" class="btn" data-lire-exo="${e.id}">Voir</button>
       <button type="button" class="btn" data-compo-ajout="${e.id}" ${dans(e.id) ? "disabled" : ""}>${dans(e.id) ? "Dans la séance" : "+ Séance"}</button>
       <button type="button" class="btn plein" data-lancer-exo="${e.id}">Faire seul</button></span></div></article>`;
   return `<h2>Catalogue</h2>
     ${barreCompo()}
     <div class="en-puces" role="group" aria-label="Filtrer le catalogue">${filtres().map(([k, l]) => `<button type="button" class="en-puce" aria-pressed="${f === k}" data-filtre="${esc(k)}">${esc(l)}</button>`).join("")}</div>
-    ${etat.confirmer?.type === "remplacer" ? `<div class="en-bloc"><p><b>Une séance est en cours (${esc(etat.seance.titre)}).</b> Elle reste dans l'onglet « À faire », tu pourras la reprendre.</p>
-      <div class="en-outils"><button type="button" class="btn plein" data-confirmer-oui>Commencer la nouvelle</button><button type="button" class="btn" data-confirmer-non>Garder la séance en cours</button></div></div>` : ""}
+    ${blocRemplacer()}
     <div class="en-cartes">${miennes.map((x) => carteSeance(x, true)).join("")}${seances.map((x) => carteSeance(x)).join("")}${exos.map(carteExo).join("")}</div>
     <p class="en-note">Exercices « à valider » : premier lot proposé par GolfNexus, en attente de l'avis d'un coach. « + Séance » ajoute un exercice à la séance que tu composes.</p>`;
 }
@@ -726,7 +746,7 @@ function edDepuisExo(e) {
 }
 
 // ------------------------------------------------------------------ navigation et événements
-function aller(vue, bilan = null, fini = false) { etat.vue = vue; etat.bilan = bilan; etat.fini = fini; etat.apercu = null; etat.confirmer = null; if (location.hash.slice(1) !== vue) history.replaceState(null, "", "#" + vue); rendre(); window.scrollTo(0, 0); }
+function aller(vue, bilan = null, fini = false) { etat.vue = vue; etat.bilan = bilan; etat.fini = fini; etat.apercu = null; etat.fiche = null; etat.confirmer = null; if (location.hash.slice(1) !== vue) history.replaceState(null, "", "#" + vue); rendre(); window.scrollTo(0, 0); }
 function lancer(titre, ids, modele, don = null) {
   envoyerAvantChange();
   etat.seance = nouvelleSeance(titre, ids, modele, don); garder(); aller("seance");
@@ -748,6 +768,8 @@ document.addEventListener("click", async (ev) => {
   if (d.vue === "suivi") { dn.ouvert = null; return ouvrirSuivi(); }
   if (d.vue) return aller(d.vue);
   if (await clicDons(d)) return;
+  if (d.lireExo || d.lireSeance) { etat.fiche = { exo: d.lireExo, seance: d.lireSeance, mienne: d.mienne != null, y: scrollY }; etat.confirmer = null; rendre(); window.scrollTo(0, 0); return; }
+  if (d.ficheFermer != null) { const y = etat.fiche?.y || 0; etat.fiche = null; etat.confirmer = null; rendre(); window.scrollTo(0, y); return; }   // retour à la même carte
   if (d.filtre) { etat.filtre = d.filtre; return rendre(); }
   if (d.lancerSeance || d.lancerExo) {
     const x = d.lancerSeance ? seanceDe(d) : null; if (d.lancerSeance && !x) return;
