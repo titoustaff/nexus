@@ -117,9 +117,22 @@ details.en-aide ul { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 
 .en-hist-ligne .en-date { color: var(--doux); font-size: 13px; font-variant-numeric: tabular-nums; }
 .en-hist-ligne .en-quoi { font-weight: 700; min-width: 0; }
 .en-hist-ligne .en-quoi small { display: block; color: var(--doux); font-weight: 500; font-size: 12.5px; }
-.en-courbe { display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; font-variant-numeric: tabular-nums; }
-.en-courbe span { background: var(--fond); border-radius: 8px; padding: 3px 8px; font-weight: 700; font-size: 13.5px; }
-.en-courbe span:last-child { background: var(--vert); color: var(--fond); }
+.en-hist-ligne .en-outils { margin: 0; }
+.en-hist-ligne.en-prog { grid-template-columns: 110px minmax(0, 1fr) auto 104px; }
+.en-hist-listes { display: grid; gap: 12px; }
+.en-chif { text-align: right; font-variant-numeric: tabular-nums; }
+.en-chif b { display: block; font-size: 16px; }
+.en-chif small { display: block; color: var(--doux); font-size: 12.5px; }
+.en-tend { font-size: 13px; font-weight: 700; color: var(--doux); text-align: right; }
+.en-tend.en-haut { color: var(--vert-2); }
+.en-tend.en-bas-t { color: var(--en-rouge); }
+.en-cherche { font: inherit; font-size: 16px; color: var(--texte); background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; }
+@media (max-width: 640px) {
+  .en-hist-ligne, .en-hist-ligne.en-prog { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .en-hist-ligne .en-date, .en-hist-ligne .en-quoi, .en-hist-ligne > .en-outils { grid-column: 1 / -1; }
+  .en-hist-ligne > .en-outils { margin-top: 6px; }
+  .en-chif { text-align: left; }
+}
 @media (prefers-reduced-motion: reduce) { .en-choix button:active { transform: none; } }
 
 /* ---------------------------------------------------------------- V2 (29/11) : gestes, composer, éditeur, feuille imprimée */
