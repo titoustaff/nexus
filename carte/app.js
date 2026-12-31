@@ -488,8 +488,9 @@ async function entrer() {
   if (location.hash === "#lives") { ecran("lives"); return; }   // onglet En direct (lien depuis Club)
   chargerLives().then(majBadgeLives).catch(() => {});
   // une partie en cours (déconnecté, page fermée…) : on rouvre la saisie sur le trou où l'on s'était arrêté
+  // (sauf si le coach vient regarder un joueur : ses cartes d'abord ; sa propre partie l'attend dans « Mes cartes »)
   const m = jsonLs("carte-en-cours");
-  if (m?.id && m.user === Compte.moi.id) {
+  if (!etat.vue && m?.id && m.user === Compte.moi.id) {
     if (!etat.partie || etat.partie.id !== m.id) {
       const { data: p } = await sb.from("carte_parties").select("*").eq("id", m.id).maybeSingle();
       etat.partie = p || null;
