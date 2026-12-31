@@ -138,7 +138,7 @@ function nouvelleSeance(titre, ids, modele = null, don = null) {
 const vide = (e) => (e.type === "grille" ? { L: Array(e.tours * nlg(e)).fill(null), k: 0, radar: false } : { L: [] });
 function garder() {
   const s = etat.seance; if (!s) return;
-  lsSet(cleLocale(), JSON.stringify(s));
+  delete s.envoyee; lsSet(cleLocale(), JSON.stringify(s));
   etat.envoi = "attente"; clearTimeout(etat.minuteur); etat.minuteur = setTimeout(envoyer, 1200);
 }
 const ligneDe = (s) => ({ ...(s.don_id ? { don_id: s.don_id } : {}), id: s.id, user_id: Compte.moi.id, jour: s.jour, titre: s.titre, modele: s.modele, exercices: s.exercices, conditions: s.conditions,
@@ -152,7 +152,9 @@ async function enregistrer(s) {
 }
 async function envoyer(s = etat.seance) {
   if (!s || !Compte.moi) return;
-  const error = await enregistrer(s);
+  const copie = lsGet(cleLocale()), error = await enregistrer(s);
+  // la copie du navigateur est dans le compte (rien saisi entre-temps) : la déconnexion pourra l'effacer (nexus.js)
+  if (!error && copie && lsGet(cleLocale()) === copie && jsonLs(cleLocale())?.id === s.id) lsSet(cleLocale(), JSON.stringify({ ...JSON.parse(copie), envoyee: true }));
   if (s !== etat.seance) { if (error) signaler("Séance précédente non envoyée : " + error.message); return; }
   etat.envoi = error ? "attente" : "ok";
   const m = $("en-envoi"); if (m) majEnvoi(m);
@@ -511,7 +513,7 @@ function ouvrirSeance(x) {
   if (x.exercices.some((i) => !exo(i))) { signaler("Cette séance contient un exercice qui n'existe plus dans le catalogue."); return false; }
   envoyerAvantChange();
   etat.seance = { ...x, note: x.note || "", resultats: completer(x), cur: x.exercices[0], condOuvert: !!x.conditions?.papier };
-  lsSet(cleLocale(), JSON.stringify(etat.seance));
+  lsSet(cleLocale(), JSON.stringify({ ...etat.seance, envoyee: true }));   // elle vient du compte
   return true;
 }
 
@@ -760,6 +762,7 @@ async function charger() {
 const seanceDe = (d) => (d.mienne != null ? (Compte.ent().seances || []).find((y) => y.id === (d.lancerSeance || d.imprimerSeance)) : SEANCES_TYPES.find((y) => y.id === (d.lancerSeance || d.imprimerSeance)));
 document.addEventListener("click", async (ev) => {
   const id = ev.target.closest("button")?.id || ev.target.id;
+  if (id === "c-sortir" && etat.seance && etat.envoi === "attente") { clearTimeout(etat.minuteur); await envoyer(); }   // dernier appui pas encore parti
   if (nexusClicPanneau(id, rendreCompte)) return;
   if (id === "c-ouvrir") { compte.ouvert = !compte.ouvert; rendreCompte(); return; }
   if (compte.ouvert && !ev.target.closest("#b-pan")) { compte.ouvert = false; rendreCompte(); }
